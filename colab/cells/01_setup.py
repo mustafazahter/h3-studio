@@ -53,12 +53,18 @@ else:
 def pip(*args):
     subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *args], check=True)
 
+GIT_ENV = {**os.environ, 'GIT_TERMINAL_PROMPT': '0'}   # never wait for a username prompt
+
 def clone(url, dest):
+    """Shallow clone, or update an existing checkout; gives up after 5 minutes instead of hanging."""
     dest = Path(dest)
     if not (dest / '.git').exists():
-        subprocess.run(['git', 'clone', '-q', '--depth', '1', url, str(dest)], check=True)
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', url, str(dest)], check=True, env=GIT_ENV, timeout=300)
     else:
-        subprocess.run(['git', '-C', str(dest), 'pull', '-q', '--ff-only'], check=False)
+        try:
+            subprocess.run(['git', '-C', str(dest), 'pull', '-q', '--ff-only'], check=False, env=GIT_ENV, timeout=300)
+        except subprocess.TimeoutExpired:
+            print('  ⚠️', dest.name, 'güncellenemedi (zaman aşımı), mevcut sürüm kullanılıyor')
 
 # ---- 4) H3 Studio code (public repo, cloned anonymously). GH_TOKEN is optional (forks / private mirrors):
 # if present it is passed as an HTTP header, never printed, never stored in .git/config.
