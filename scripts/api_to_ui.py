@@ -271,8 +271,13 @@ def convert_dir(in_dir: Path, oi: dict, strict: bool = False) -> tuple[dict[str,
         if missing:
             problems.append(f"{f.name}: missing nodes {missing}")
             continue
-        for w in combo_warnings(prompt, oi):
-            problems.append(f"{f.name}: warning {w}") if strict else print(f"  ! {f.name}: {w}")
+        # placeholder inputs (h3s_example_*) are expected: the user picks their own files in ComfyUI
+        warns = [w for w in combo_warnings(prompt, oi) if "'h3s_example_" not in w]
+        if strict:
+            problems.extend(f"{f.name}: warning {w}" for w in warns)
+        elif warns:
+            print(f"  ! {f.name}: {len(warns)} model listede yok (o grubu ② hücresinde indirmedin): "
+                  + ", ".join(w.split(" = ")[-1].split(" not in")[0] for w in warns)[:160])
         note_f = f.with_name(f.stem + ".note.md")
         note = note_f.read_text(encoding="utf-8") if note_f.is_file() else None
         out[f.name] = json.dumps(api_to_ui(prompt, oi, note), ensure_ascii=False, indent=1)
