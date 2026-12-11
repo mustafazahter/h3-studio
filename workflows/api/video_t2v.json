@@ -37,6 +37,16 @@
    "strength_model": 1.0
   }
  },
+ "attn": {
+  "class_type": "ModelAttentionBackend",
+  "inputs": {
+   "model": [
+    "lora",
+    0
+   ],
+   "attention": "comfy kitchen attention"
+  }
+ },
  "cond": {
   "class_type": "MiniMaxH3ImageToVideo",
   "inputs": {
@@ -58,7 +68,7 @@
   "class_type": "BasicGuider",
   "inputs": {
    "model": [
-    "lora",
+    "attn",
     0
    ],
    "conditioning": [

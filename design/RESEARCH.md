@@ -40,3 +40,24 @@ end lines with period, "silently", voice ref ~4 s.
   (Pika Flex 6 steps or base 20–25 steps, no turbo); or FL2VA I2V; own video: MTVEdit-H3 / Character Swap V1.5 + SAM3.
 - Segmentation: ComfyUI-RMBG (clothes/fashion/accessories segment), ComfyUI-SAM3.
 - License: H3 excludes EU/UK/KR/US; show "MiniMax H3" in UI; disclose AI content; no impersonation without consent.
+
+## Measured on Colab L4 (2026-12-12)
+
+Same T2VA prompt (dialogue + rain/engine/seagull soundscape), seed 424242, 10 s, 720p. Mono analysis of the
+lossless FLAC that ComfyUI wrote (dB values are shares of total spectral energy; "floor" = 10th percentile of 50 ms RMS).
+
+| Profile | Render | Peak | Noise floor | Dynamics | 40–160 Hz hum share | Speech band 300–3k | 95% roll-off |
+|---|---|---|---|---|---|---|---|
+| fast (Toybox stack, 8 steps) | 7.6 min | +2.3 dB (clips) | -14.5 dB | 6.4 dB | -1.0 dB (~80%) | -10.1 dB (~10%) | 883 Hz |
+| quality (ref2va/fl2va + Pika, 6 steps) | 15.8 min | -8.5 dB | -43.2 dB | 23.5 dB | -16.0 dB (~2.5%) | -0.2 dB (~95%) | 1640 Hz |
+| quality + comfy kitchen attention | ~10 min (83 s/step vs 127) | -8.0 dB | -43.0 dB | 23.2 dB | -15.6 dB | -0.2 dB | 1642 Hz |
+
+- The user's complaint ("constant AI hum, only speech, no ambience") is the fast/Toybox stack: a loud low-frequency bed
+  under everything, almost no dynamics, clipping. The official quality profile removes it. Faster attention kernels do
+  not change the audio.
+- ffmpeg one-pass `loudnorm` (dynamic) raised the hum share from ~3% to ~38% and overshot 0 dBFS, so the final mp4 is
+  now normalised with one measured constant gain (true peak ≤ -1.5 dBTP).
+- Ambience is still weak in every profile (treble 6–16 kHz ≈ -26 dB): H3 puts nearly all energy in speech.
+- Try-on (H3-Image + Fidelity LoRA, 1.3K): 1.7 min. Try-on video (6 s, 720p, quality): 7.1 min, portrait output
+  follows the person photo. Film (shotlist template, local 9B planner, keyframe + storyboard approval, 14 s @ 480p): plan
+  1 min, render 9 min.

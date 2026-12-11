@@ -23,7 +23,7 @@ EX = "h3s_example_"
 PERSON, GARMENT, NECKLACE = EX + "person.png", EX + "garment.png", EX + "necklace.png"
 FIRST, LAST, REF, TAIL_V, TAIL_A, AUDIO = (EX + "first_frame.png", EX + "last_frame.png", EX + "reference.png",
                                           EX + "tail.mp4", EX + "tail.flac", EX + "audio.flac")
-BASIC = graphs.Env(nodes={"SaveAudioAdvanced", "TextGenerate"})  # no audio post / refine nodes required
+BASIC = graphs.Env(nodes={"SaveAudioAdvanced", "TextGenerate", "ModelAttentionBackend"})  # no audio post / refine nodes required
 VIDEO_PROMPT = ("integrated_multimodal_description: [Shot 1] A young woman in a black satin dress stands on an "
                 "Istanbul rooftop at night, the wind lifting her hair. The camera orbits her slowly at chest height. "
                 "She turns to the camera and says: \"Bu şehir hiç uyumuyor.\"\n\n"

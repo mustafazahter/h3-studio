@@ -672,10 +672,6 @@
   "ComfyUI-Egregora-Audio-Super-Resolution": {
    "url": "https://github.com/lucasgattas/ComfyUI-Egregora-Audio-Super-Resolution",
    "group": "audio_post"
-  },
-  "ComfyUI-H3-AudioRefine": {
-   "url": "https://github.com/Adudeguyman/ComfyUI-H3-AudioRefine",
-   "group": "video"
   }
  }
 }

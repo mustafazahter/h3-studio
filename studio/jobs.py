@@ -342,8 +342,8 @@ def generate_video(cfg, req, parent=None, kind="video"):
         audio_post=audio_post, intensity=req.get("intensity", "off"), fast=bool(req.get("fast", True)),
         lora_strengths=cfg.get("lora_strengths"), intensity_multipliers=cfg.get("intensity_multipliers"),
         prefix=f"{graphs.PREFIX}/{job['id']}")
-    if audio_quality == "high" and profile != "fast" and not meta["refine_steps"]:
-        job["warnings"].append("Yüksek ses kalitesi için ses arıtma eklentisi kurulu değil; standart geçiş kullanıldı")
+    if audio_quality == "high" and profile == "quality":
+        job["warnings"].append("Kalite profilinde adım sayısı sabit (Pika 6 adım); Yüksek ses kalitesi yalnız Maksimum ve Hızlı profilde etkili")
     prompt_id = queue(cfg, wf)
     sampler_steps = {s: meta["steps"] for s in meta["samplers"] if s != graphs.AUDIO_REFINE}
     if meta["refine_steps"]:

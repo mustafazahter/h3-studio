@@ -79,7 +79,7 @@ export function buildInspectors() {
     grp('Yönetmen becerisi', sel('v.skill', skills, S.v.skill, 'Kullanma')) +
     grp('Seed', seedField('v.seed')) +
     `<div class="sect">Ses <span class="newtag">yeni</span></div>` +
-    grp('Ses kalitesi', seg('v.aq', [{ v: 'standard', l: 'Standart' }, { v: 'high', l: 'Yüksek' }], S.v.aq), { hint: feat('audio_refine').ok ? 'Yüksek: +%50 ses adımı · 48 kHz · ses arıtma geçişi' : 'Yüksek: ses arıtma eklentisi kurulu değil — standart geçiş kullanılır' }) +
+    grp('Ses kalitesi', seg('v.aq', [{ v: 'standard', l: 'Standart' }, { v: 'high', l: 'Yüksek' }], S.v.aq), { hint: S.v.profile === 'quality' ? 'Kalite profilinde etkisiz (Pika 6 adım sabit) · Maksimum: 30 adım · Hızlı: 12 adım' : 'Yüksek: +%50 adım (Maksimum 30 · Hızlı 12)' }) +
     grp('', swrow('v.apost', 'Ses iyileştirme', 'gürültü azaltma + süper çözünürlük', S.v.apost && !apostDis, { dis: apostDis }), { warn: apostDis }),
     foot([['Görev', 'v.task', 'tag steel'], ['Profil', 'v.prof'], ['Çıktı', 'v.out'], ['Tahmini süre', 'v.eta']]));
 

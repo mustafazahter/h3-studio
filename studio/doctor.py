@@ -17,7 +17,7 @@ FEATURE_LABELS = {
     "video_quality": "Video (Kalite profili)", "video_max": "Video (Maksimum profili)",
     "video_fast": "Video (Hızlı profil)", "video_extend": "Video uzatma", "h3image": "H3-Image",
     "h3image_fidelity": "Referans sadakati LoRA'sı", "ph3": "P-H3 görsel", "fashn": "FASHN VTON giydirme",
-    "audio_post": "Ses iyileştirme", "audio_refine": "Yüksek ses kalitesi (ses arıtma geçişi)",
+    "audio_post": "Ses iyileştirme", "audio_refine": "Ses arıtma geçişi (kullanılmıyor)",
     "rewriter_local": "Yerel prompt iyileştirici", "ffmpeg": "ffmpeg (ses birleştirme)",
 }
 

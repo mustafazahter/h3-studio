@@ -183,8 +183,7 @@ CUSTOM_NODES = {
     "ComfyUI-FASHN-VTON": {"url": "https://github.com/drphero/ComfyUI-FASHN-VTON", "group": "fashn"},
     "ComfyUI-Egregora-Audio-Super-Resolution": {
         "url": "https://github.com/lucasgattas/ComfyUI-Egregora-Audio-Super-Resolution", "group": "audio_post"},
-    "ComfyUI-H3-AudioRefine": {"url": "https://github.com/Adudeguyman/ComfyUI-H3-AudioRefine", "group": "video"},
-}
+    }
 
 # ---------------------------------------------------------------------------------------------- constants
 # docs.comfy.org "Pika H3 Flex": 6 trained steps, lcm, BasicGuider (CFG 1), no SigmaShift node, no turbo LoRA.
@@ -431,7 +430,9 @@ def build_video(env=DEFAULT_ENV, *, profile="quality", task="T2VA", prompt="", w
     av_latent = [VIDEO_SAMPLER, 0]
     samplers = [VIDEO_SAMPLER]
     refine_steps = 0
-    if audio_quality == "high" and env.has("H3AudioRefineSampler"):
+    # Measured on Colab L4 (design/RESEARCH.md): H3AudioRefineSampler made audio worse (hum share 3% -> 13%, dynamics
+    # 23 -> 17 dB) and took 37 min instead of 10, so it is never added. "high" only raises steps where that is allowed.
+    if False and audio_quality == "high" and env.has("H3AudioRefineSampler"):
         # Audio-only second pass on the finished AV latent (video frozen). Runs on the base model without the Pika
         # LoRA, because the LoRA is distilled for its own 6 sigmas. UNVERIFIED: listening quality vs. plain pass.
         refine_steps = 12 if profile == "quality" else 20
@@ -728,8 +729,8 @@ def feature_graphs():
     out["video_extend"] = [{k: v for k, v in ext_graph.items() if k in ("ev", "ec", "ea", "mc", "mt")}]
     g = build_audio_refine(full, audio="a.flac")[0]
     out["audio_post"] = [{k: v for k, v in g.items() if k.startswith("ap_")}]
-    g = build_video(full, profile="quality", task="T2VA", audio_quality="high")[0]
-    out["audio_refine"] = [{AUDIO_REFINE: g[AUDIO_REFINE]}]
+    # audio_refine: the H3AudioRefineSampler pass is no longer used (see build_video); nothing to check
+    out["audio_refine"] = []
     return out
 
 

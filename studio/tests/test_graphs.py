@@ -80,15 +80,12 @@ def test_extend_uses_lossless_tail_and_context_18():
     assert g["mt"]["inputs"]["trim_frames"] == ["mc", 1]
 
 
-def test_audio_refine_only_when_installed():
-    _, meta = graphs.build_video(graphs.Env(nodes=set()), profile="quality", task="T2VA", audio_quality="high")
-    assert meta["refine_steps"] == 0
+def test_audio_refine_pass_never_added():
+    # measured worse and ~4x slower on L4 (design/RESEARCH.md), so even an installed node is not used
     g, meta = graphs.build_video(graphs.Env(nodes={"H3AudioRefineSampler"}), profile="quality", task="T2VA",
                                  audio_quality="high")
-    assert meta["refine_steps"] == 12
-    assert g["adec"]["inputs"]["samples"] == [graphs.AUDIO_REFINE, 0]
-    assert g["dec"]["inputs"]["samples"] == [graphs.VIDEO_SAMPLER, 0]
-    assert g[graphs.AUDIO_REFINE]["inputs"]["model"] == ["unet", 0]  # base model, not the Pika LoRA
+    assert meta["refine_steps"] == 0 and graphs.AUDIO_REFINE not in g
+    assert g["adec"]["inputs"]["samples"] == [graphs.VIDEO_SAMPLER, 0]
 
 
 def test_frames_tasks_prefer_fl2va_checkpoint():

@@ -26,7 +26,6 @@ function stagesOf(j) {
   if (jobKind(j) === 'image' && j.kind !== 'tryon') base = [...IMAGE_STAGES];
   else {
     base = j.profile === 'fast' ? ['queued', 'prepare', 'low', 'high'] : ['queued', 'prepare', 'sample'];
-    if (j.audio_quality === 'high') base.push('audio_refine');
     base.push('decode', j.extend ? 'join' : 'mux');
   }
   return base.map(id => ({ id, label: STAGE_TR[id] || id }));

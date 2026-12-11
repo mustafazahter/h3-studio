@@ -73,7 +73,7 @@ def test_generate_video_each_profile(studio, fake, profile):
     assert g["ri0"]["inputs"]["image"] == img["comfy_name"]
     if profile == "quality":
         assert g["sig"]["inputs"]["sigmas"] == graphs.PIKA_SIGMAS
-        assert graphs.AUDIO_REFINE in g  # high audio quality -> refine pass (node installed)
+        assert graphs.AUDIO_REFINE not in g  # refine pass retired (measured worse)
     if profile == "max":
         assert job["steps"] == 30
     if profile == "fast":
