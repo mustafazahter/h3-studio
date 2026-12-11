@@ -1234,12 +1234,18 @@ html[data-theme=dark] .lb-stage img,html[data-theme=dark] .lb-stage video{border
   .folder,.lib-empty{grid-column:span 3}
   .main,html[data-theme=dark] .main{display:block;padding:0}
   .topbar{flex-wrap:wrap;padding:8px 0 12px}
-  .pills{margin-left:0;flex-wrap:wrap}
+  .pills{margin-left:0;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .pills::-webkit-scrollbar{display:none}
+  .pills>*{flex:none}
+  /* the prompt bar + generate button stay reachable while scrolling the long mobile page */
+  .composer{position:sticky;bottom:0;z-index:60;padding:10px 0 10px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
   .work,.ccol{display:flex;flex-direction:column}
   .canvas,.pane{height:auto}
   .stage{overflow:visible}
   .cv-seg,.seg.hero,.tpls{min-width:0;width:100%}
-  .tryon{grid-template-columns:1fr 1fr}
+  .tryon{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .slots,.slot{min-width:0}
+  .canvas{overflow:clip}
   .tryon .model{grid-column:span 2;order:-1;height:440px}
   .g-prev{grid-template-columns:1fr;height:auto}
   .g-frame{height:auto;width:100%;max-width:none}
