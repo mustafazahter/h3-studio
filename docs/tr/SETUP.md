@@ -41,7 +41,7 @@ Drive'dan açmanı söyler). Defteri `main`'den yenilemek için istediğin zaman
 | Hücre | Not |
 |---|---|
 | ⓪ Altyapı | GPU/sürücü kontrolü, Drive, ComfyUI, Studio kodunu indirir. `STUDIO_DALI` alanı dal seçer. |
-| ① Eklentiler | Eklentiler `Drive'ım/ComfyUI/custom_nodes` içine gider (ortak, kalıcı). İstemediğini işaretleme. |
+| ① Eklentiler | H3 Studio eklentileri her açılışta yerel diske klonlanır (Drive içinde git takılıyor). `Drive'ım/ComfyUI/custom_nodes` içindeki kendi eklentilerin bağlanır. İstemediğini işaretleme. |
 | ② Modeller | Profilleri işaretle. Önce disk kontrolü, sonra 3 paralel indirme, sonra boyut ve dakikalı tablo. `MODELLERI_DRIVE_YEDEKLE` (varsayılan kapalı) `Drive'ım/H3_models` ile kopyalar. Liste `studio/models_manifest.json`'dan gelir. |
 | ③ Başlat | ComfyUI ve Studio'yu açar, ComfyUI iş akışlarını kurar, özellik raporu yazar, iki bağlantı gösterir. `CIKTILARI_DRIVE_KAYDET` (açık) çıktıları `Drive'ım/H3Studio`'da tutar; `API_ANAHTARLARINI_DRIVE_KAYDET` (kapalı) API anahtarlarını da oraya yazar. |
 | ③-b | Tarayıcının Google hesabı Colab'dan farklıysa Cloudflare tüneli. Şifresiz, adresi gizli tut. |

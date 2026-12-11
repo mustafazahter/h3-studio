@@ -54,7 +54,7 @@ import urllib.request as u; exec(u.urlopen('https://raw.githubusercontent.com/mu
 ```
 MyDrive/
   ComfyUI/            shared infrastructure (also used by the other H3 notebooks)
-    custom_nodes/     node packs (persistent)      user/    workflows + settings (H3 Studio/ folder inside)
+    custom_nodes/     your own node packs          user/    workflows + settings (H3 Studio/ folder inside)
     pip_cache/        pip cache                    input/   ComfyUI inputs
     extra_requirements.txt
   H3Studio/           "Save outputs to Drive" (default on)

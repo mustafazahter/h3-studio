@@ -41,7 +41,7 @@ Set **Runtime → Change runtime type → L4 GPU**.
 | Cell | Notes |
 |---|---|
 | ⓪ Altyapı | GPU/driver check, Drive mount, ComfyUI, clones the studio code. Field `STUDIO_DALI` picks a branch. |
-| ① Eklentiler | Node packs go to `MyDrive/ComfyUI/custom_nodes` (shared, persistent). Untick what you do not need. |
+| ① Eklentiler | H3 Studio's node packs are cloned to the local disk on every start (git inside Drive hangs). Your own packs in `MyDrive/ComfyUI/custom_nodes` are linked in. Untick what you do not need. |
 | ② Modeller | Tick profiles. A disk check runs first, then 3 parallel downloads, then a table with sizes and minutes. `MODELLERI_DRIVE_YEDEKLE` (off by default) copies to/from `MyDrive/H3_models`. The list comes from `studio/models_manifest.json`. |
 | ③ Başlat | Starts ComfyUI and the studio, installs ComfyUI workflows, prints a feature report, shows two links. `CIKTILARI_DRIVE_KAYDET` (on) keeps outputs in `MyDrive/H3Studio`; `API_ANAHTARLARINI_DRIVE_KAYDET` (off) also stores API keys there. |
 | ③-b | Cloudflare tunnel when the browser's Google account differs from Colab's. No password, treat the URL as secret. |

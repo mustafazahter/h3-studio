@@ -188,7 +188,7 @@ def install_node_requirements():
         if req.is_file():
             # drop lines that pin the core packages (e.g. numpy<=1.26 would break ComfyUI); the constraints keep them as they are
             keep = [l for l in req.read_text(encoding='utf-8', errors='ignore').splitlines()
-                    if re.split(r'[<>=!~;\[\s]', l.strip().lower(), 1)[0] not in PINNED]
+                    if re.split(r'[<>=!~;\[\s]', l.strip().lower(), maxsplit=1)[0] not in PINNED]
             tmp = Path('/content/_req_' + d.name + '.txt'); tmp.write_text('\n'.join(keep) + '\n', encoding='utf-8')
             r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-r', str(tmp), '-c', str(CONSTRAINTS)], capture_output=True, text=True)
             print(('  ✓ ' if r.returncode == 0 else '  ⚠️ ') + d.name + ('' if r.returncode == 0 else ': ' + r.stderr.strip().splitlines()[-1][:200]))

@@ -55,7 +55,7 @@ import urllib.request as u; exec(u.urlopen('https://raw.githubusercontent.com/mu
 ```
 Drive'ım/
   ComfyUI/            ortak altyapı (diğer H3 defterleriyle paylaşılır)
-    custom_nodes/     eklentiler (kalıcı)          user/    iş akışları + ayarlar (içinde H3 Studio/ klasörü)
+    custom_nodes/     kendi eklentilerin           user/    iş akışları + ayarlar (içinde H3 Studio/ klasörü)
     pip_cache/        pip önbelleği                input/   ComfyUI girdileri
     extra_requirements.txt
   H3Studio/           "Çıktıları Drive'a kaydet" (varsayılan açık)
