@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime data (lives on Drive, never in git)
+/data/
+/h3studio_data/
+/H3Studio/
+/output/
+/library/
+/jobs.json
+/stats.json
+/config.json
+/film/
+
+# Secrets
+secrets.json
+*secrets*.json
+.env
+.env.*
+*.token
+
+# Model weights and media
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.gguf
+*.bin
+*.mp4
+*.wav
+*.flac
+/studio/data/

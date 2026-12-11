@@ -1,0 +1,681 @@
+{
+ "version": 1,
+ "models": [
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "path": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "groups": [
+    "quality"
+   ],
+   "size_gb": 20.97,
+   "optional": false,
+   "roles": [
+    "unet_ref2va"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+   "path": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+   "folder": "diffusion_models",
+   "groups": [
+    "quality"
+   ],
+   "size_gb": 20.97,
+   "optional": true,
+   "roles": [
+    "unet_fl2va"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+   "path": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+   "folder": "loras",
+   "groups": [
+    "fast",
+    "quality"
+   ],
+   "size_gb": 1.96,
+   "optional": false,
+   "roles": [
+    "pika_ref2va",
+    "fast_pika"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "loras/pika_h3_flex_fl2va_v1_bf16.safetensors",
+   "path": "loras/pika_h3_flex_fl2va_v1_bf16.safetensors",
+   "folder": "loras",
+   "groups": [
+    "quality"
+   ],
+   "size_gb": 1.96,
+   "optional": true,
+   "roles": [
+    "pika_fl2va"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "folder": "text_encoders",
+   "groups": [
+    "quality",
+    "h3image"
+   ],
+   "size_gb": 27.14,
+   "optional": false,
+   "roles": [
+    "h3_text_encoder"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+   "path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+   "folder": "vae",
+   "groups": [
+    "quality",
+    "fast"
+   ],
+   "size_gb": 2.81,
+   "optional": false,
+   "roles": [
+    "video_vae"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "vae/minimax_h3_audio_vae_fp32.safetensors",
+   "path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+   "folder": "vae",
+   "groups": [
+    "quality",
+    "fast"
+   ],
+   "size_gb": 0.61,
+   "optional": false,
+   "roles": [
+    "audio_vae"
+   ]
+  },
+  {
+   "repo": "OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM",
+   "file": "Minimax-h3_Singularity_x_10Eros-Max_PRISM_int8.safetensors",
+   "path": "Minimax-h3_Singularity_x_10Eros-Max_PRISM_int8.safetensors",
+   "folder": "diffusion_models",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 20.29,
+   "optional": false,
+   "roles": [
+    "unet_fast"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3",
+   "file": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "path": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "folder": "text_encoders",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 15.69,
+   "optional": false,
+   "roles": [
+    "fast_text_encoder"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "loras/minimax_h3_turbo_v4_step600_ema_DasiwaREF2VAHybridV1_0_curveproj1025_compat_v001.safetensors",
+   "path": "loras/minimax_h3_turbo_v4_step600_ema_DasiwaREF2VAHybridV1_0_curveproj1025_compat_v001.safetensors",
+   "folder": "loras",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.79,
+   "optional": false,
+   "roles": [
+    "fast_turbo"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "loras/MysticXXX_MMH3-V2.safetensors",
+   "path": "loras/MysticXXX_MMH3-V2.safetensors",
+   "folder": "loras",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.17,
+   "optional": false,
+   "roles": [
+    "fast_style"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "loras/H3_Combat_V2.safetensors",
+   "path": "loras/H3_Combat_V2.safetensors",
+   "folder": "loras",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.16,
+   "optional": false,
+   "roles": [
+    "fast_combat"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "loras/Motion_Repair.safetensors",
+   "path": "loras/Motion_Repair.safetensors",
+   "folder": "loras",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.16,
+   "optional": false,
+   "roles": [
+    "fast_repair"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "loras/H3_SPEED_slider.safetensors",
+   "path": "loras/H3_SPEED_slider.safetensors",
+   "folder": "loras",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.15,
+   "optional": false,
+   "roles": [
+    "fast_speed"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "semantic_bridge/t8_compat/BUNNY_H3_ActionLogic_Bridge_V1_T8_Compat.safetensors",
+   "path": "semantic_bridge/t8_compat/BUNNY_H3_ActionLogic_Bridge_V1_T8_Compat.safetensors",
+   "folder": "semantic_bridge/t8_compat",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.02,
+   "optional": false,
+   "roles": [
+    "semantic_bridge"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16_V2.safetensors",
+   "path": "latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16_V2.safetensors",
+   "folder": "latent_upscale_models",
+   "groups": [
+    "fast"
+   ],
+   "size_gb": 0.69,
+   "optional": false,
+   "roles": [
+    "latent_upscaler"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3-Image",
+   "file": "diffusion_models/minimax_h3_image_pruned_w4a8.safetensors",
+   "path": "diffusion_models/minimax_h3_image_pruned_w4a8.safetensors",
+   "folder": "diffusion_models",
+   "groups": [
+    "h3image"
+   ],
+   "size_gb": 12.55,
+   "optional": false,
+   "roles": [
+    "h3image_unet"
+   ]
+  },
+  {
+   "repo": "Comfy-Org/MiniMax-H3-Image",
+   "file": "vae/minimax_h3_image_vae_fp16.safetensors",
+   "path": "vae/minimax_h3_image_vae_fp16.safetensors",
+   "folder": "vae",
+   "groups": [
+    "h3image"
+   ],
+   "size_gb": 1.17,
+   "optional": false,
+   "roles": [
+    "h3image_vae"
+   ]
+  },
+  {
+   "repo": "banyenbkk/H3_Image_Reference_Fidelity",
+   "file": "H3_Image_Fidelity_E10.safetensors",
+   "path": "H3_Image_Fidelity_E10.safetensors",
+   "folder": "loras",
+   "groups": [
+    "h3image"
+   ],
+   "size_gb": 0.15,
+   "optional": true,
+   "roles": [
+    "fidelity_lora"
+   ]
+  },
+  {
+   "repo": "PrunaAI/P-Image-OSS-Comfy",
+   "file": "diffusion_models/p-image-oss_w4a8.safetensors",
+   "path": "diffusion_models/p-image-oss_w4a8.safetensors",
+   "folder": "diffusion_models",
+   "groups": [
+    "ph3"
+   ],
+   "size_gb": 13.36,
+   "optional": false,
+   "roles": [
+    "ph3_unet"
+   ]
+  },
+  {
+   "repo": "PrunaAI/P-Image-OSS-Comfy",
+   "file": "text_encoders/p-image-oss_text_encoder_w4a8.safetensors",
+   "path": "text_encoders/p-image-oss_text_encoder_w4a8.safetensors",
+   "folder": "text_encoders",
+   "groups": [
+    "ph3"
+   ],
+   "size_gb": 3.58,
+   "optional": false,
+   "roles": [
+    "ph3_text_encoder"
+   ]
+  },
+  {
+   "repo": "PrunaAI/P-Image-OSS-Comfy",
+   "file": "vae/p-image-oss_vae_int8_convrot.safetensors",
+   "path": "vae/p-image-oss_vae_int8_convrot.safetensors",
+   "folder": "vae",
+   "groups": [
+    "ph3"
+   ],
+   "size_gb": 3.15,
+   "optional": false,
+   "roles": [
+    "ph3_vae"
+   ]
+  },
+  {
+   "repo": "dseditor/minimax-h3-studio-assets",
+   "file": "text_encoders/minimax_h3_rewriter_ref2va_qwen3.5_9b_w4a8.safetensors",
+   "path": "text_encoders/minimax_h3_rewriter_ref2va_qwen3.5_9b_w4a8.safetensors",
+   "folder": "text_encoders",
+   "groups": [
+    "rewriter"
+   ],
+   "size_gb": 7.34,
+   "optional": false,
+   "roles": [
+    "rewriter"
+   ]
+  },
+  {
+   "repo": "fashn-ai/fashn-vton-1.5",
+   "file": "model.safetensors",
+   "path": "model.safetensors",
+   "folder": "fashn-vton",
+   "groups": [
+    "fashn"
+   ],
+   "size_gb": 1.94,
+   "optional": true,
+   "roles": [
+    "fashn_model"
+   ],
+   "auto_download": true
+  },
+  {
+   "repo": "fashn-ai/DWPose",
+   "file": "yolox_l.onnx",
+   "path": "yolox_l.onnx",
+   "folder": "fashn-vton/dwpose",
+   "groups": [
+    "fashn"
+   ],
+   "size_gb": 0.22,
+   "optional": true,
+   "roles": [
+    "fashn_dwpose_det"
+   ],
+   "auto_download": true
+  },
+  {
+   "repo": "fashn-ai/DWPose",
+   "file": "dw-ll_ucoco_384.onnx",
+   "path": "dw-ll_ucoco_384.onnx",
+   "folder": "fashn-vton/dwpose",
+   "groups": [
+    "fashn"
+   ],
+   "size_gb": 0.13,
+   "optional": true,
+   "roles": [
+    "fashn_dwpose_pose"
+   ],
+   "auto_download": true
+  },
+  {
+   "repo": "jakeoneijk/FlashSR_weights",
+   "file": "student_ldm.pth",
+   "path": "student_ldm.pth",
+   "folder": "audio/flashsr",
+   "groups": [
+    "audio_post"
+   ],
+   "size_gb": 1.03,
+   "optional": true,
+   "roles": [
+    "flashsr_ldm"
+   ],
+   "repo_type": "dataset",
+   "auto_download": true
+  },
+  {
+   "repo": "jakeoneijk/FlashSR_weights",
+   "file": "sr_vocoder.pth",
+   "path": "sr_vocoder.pth",
+   "folder": "audio/flashsr",
+   "groups": [
+    "audio_post"
+   ],
+   "size_gb": 0.63,
+   "optional": true,
+   "roles": [
+    "flashsr_vocoder"
+   ],
+   "repo_type": "dataset",
+   "auto_download": true
+  },
+  {
+   "repo": "jakeoneijk/FlashSR_weights",
+   "file": "vae.pth",
+   "path": "vae.pth",
+   "folder": "audio/flashsr",
+   "groups": [
+    "audio_post"
+   ],
+   "size_gb": 0.2,
+   "optional": true,
+   "roles": [
+    "flashsr_vae"
+   ],
+   "repo_type": "dataset",
+   "auto_download": true
+  }
+ ],
+ "features": {
+  "video_quality": [
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    "folder": "diffusion_models",
+    "size_gb": 20.97,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+    "folder": "loras",
+    "size_gb": 1.96,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+    "folder": "text_encoders",
+    "size_gb": 27.14,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+    "folder": "vae",
+    "size_gb": 2.81,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "folder": "vae",
+    "size_gb": 0.61,
+    "optional": false
+   }
+  ],
+  "video_max": [
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    "folder": "diffusion_models",
+    "size_gb": 20.97,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+    "folder": "text_encoders",
+    "size_gb": 27.14,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+    "folder": "vae",
+    "size_gb": 2.81,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "folder": "vae",
+    "size_gb": 0.61,
+    "optional": false
+   }
+  ],
+  "video_fast": [
+   {
+    "repo": "OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM",
+    "path": "Minimax-h3_Singularity_x_10Eros-Max_PRISM_int8.safetensors",
+    "folder": "diffusion_models",
+    "size_gb": 20.29,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    "folder": "text_encoders",
+    "size_gb": 15.69,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+    "folder": "vae",
+    "size_gb": 2.81,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "folder": "vae",
+    "size_gb": 0.61,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+    "folder": "loras",
+    "size_gb": 1.96,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "loras/minimax_h3_turbo_v4_step600_ema_DasiwaREF2VAHybridV1_0_curveproj1025_compat_v001.safetensors",
+    "folder": "loras",
+    "size_gb": 0.79,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "loras/MysticXXX_MMH3-V2.safetensors",
+    "folder": "loras",
+    "size_gb": 0.17,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "loras/H3_Combat_V2.safetensors",
+    "folder": "loras",
+    "size_gb": 0.16,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "loras/Motion_Repair.safetensors",
+    "folder": "loras",
+    "size_gb": 0.16,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "loras/H3_SPEED_slider.safetensors",
+    "folder": "loras",
+    "size_gb": 0.15,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "semantic_bridge/t8_compat/BUNNY_H3_ActionLogic_Bridge_V1_T8_Compat.safetensors",
+    "folder": "semantic_bridge",
+    "size_gb": 0.02,
+    "optional": false
+   },
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16_V2.safetensors",
+    "folder": "latent_upscale_models",
+    "size_gb": 0.69,
+    "optional": false
+   }
+  ],
+  "video_extend": [],
+  "h3image": [
+   {
+    "repo": "Comfy-Org/MiniMax-H3-Image",
+    "path": "diffusion_models/minimax_h3_image_pruned_w4a8.safetensors",
+    "folder": "diffusion_models",
+    "size_gb": 12.55,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3-Image",
+    "path": "vae/minimax_h3_image_vae_fp16.safetensors",
+    "folder": "vae",
+    "size_gb": 1.17,
+    "optional": false
+   },
+   {
+    "repo": "Comfy-Org/MiniMax-H3",
+    "path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+    "folder": "text_encoders",
+    "size_gb": 27.14,
+    "optional": false
+   }
+  ],
+  "h3image_fidelity": [
+   {
+    "repo": "banyenbkk/H3_Image_Reference_Fidelity",
+    "path": "H3_Image_Fidelity_E10.safetensors",
+    "folder": "loras",
+    "size_gb": 0.15,
+    "optional": true
+   }
+  ],
+  "ph3": [
+   {
+    "repo": "PrunaAI/P-Image-OSS-Comfy",
+    "path": "text_encoders/p-image-oss_text_encoder_w4a8.safetensors",
+    "folder": "text_encoders",
+    "size_gb": 3.58,
+    "optional": false
+   },
+   {
+    "repo": "PrunaAI/P-Image-OSS-Comfy",
+    "path": "vae/p-image-oss_vae_int8_convrot.safetensors",
+    "folder": "vae",
+    "size_gb": 3.15,
+    "optional": false
+   },
+   {
+    "repo": "PrunaAI/P-Image-OSS-Comfy",
+    "path": "diffusion_models/p-image-oss_w4a8.safetensors",
+    "folder": "diffusion_models",
+    "size_gb": 13.36,
+    "optional": false
+   },
+   {
+    "repo": "PrunaAI/P-Image-OSS-Comfy",
+    "path": "loras/p-image-oss_lora_bf16.safetensors",
+    "folder": "loras",
+    "size_gb": 1.96,
+    "optional": true
+   }
+  ],
+  "fashn": [],
+  "audio_post": [],
+  "audio_refine": [],
+  "rewriter_local": [
+   {
+    "repo": "dseditor/minimax-h3-studio-assets",
+    "path": "text_encoders/minimax_h3_rewriter_ref2va_qwen3.5_9b_w4a8.safetensors",
+    "folder": "text_encoders",
+    "size_gb": 7.34,
+    "optional": false
+   }
+  ]
+ },
+ "custom_nodes": {
+  "ComfyUI-H3-Motion-Context": {
+   "url": "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context",
+   "group": "video"
+  },
+  "comfyui-SelfLift": {
+   "url": "https://github.com/facok/comfyui-SelfLift",
+   "group": "fast"
+  },
+  "minimax-h3-audio-t8": {
+   "url": "https://github.com/T8mars/comfyui-minimax-h3-audio-T8",
+   "group": "fast"
+  },
+  "ComfyUI-FASHN-VTON": {
+   "url": "https://github.com/drphero/ComfyUI-FASHN-VTON",
+   "group": "fashn"
+  },
+  "ComfyUI-Egregora-Audio-Super-Resolution": {
+   "url": "https://github.com/lucasgattas/ComfyUI-Egregora-Audio-Super-Resolution",
+   "group": "audio_post"
+  },
+  "ComfyUI-H3-AudioRefine": {
+   "url": "https://github.com/Adudeguyman/ComfyUI-H3-AudioRefine",
+   "group": "audio_post"
+  }
+ }
+}

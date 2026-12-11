@@ -1,0 +1,140 @@
+{
+ "iu": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "minimax_h3_image_pruned_w4a8.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "il": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "type": "minimax",
+   "device": "default"
+  }
+ },
+ "iv": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+  }
+ },
+ "ir1": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_person.png"
+  }
+ },
+ "ienc": {
+  "class_type": "MiniMaxH3ImageConditioning",
+  "inputs": {
+   "clip": [
+    "il",
+    0
+   ],
+   "vae": [
+    "iv",
+    0
+   ],
+   "prompt": "<Subject 1> is the scene in <Picture 1>. Repaint it as an oil painting with thick brush strokes; keep the composition.",
+   "width": 1536,
+   "height": 1536,
+   "images.image_1": [
+    "ir1",
+    0
+   ]
+  }
+ },
+ "ineg": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "ienc",
+    0
+   ]
+  }
+ },
+ "i2l": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_person.png"
+  }
+ },
+ "i2s": {
+  "class_type": "ImageScale",
+  "inputs": {
+   "image": [
+    "i2l",
+    0
+   ],
+   "upscale_method": "lanczos",
+   "width": 1536,
+   "height": 1536,
+   "crop": "center"
+  }
+ },
+ "i2e": {
+  "class_type": "VAEEncode",
+  "inputs": {
+   "pixels": [
+    "i2s",
+    0
+   ],
+   "vae": [
+    "iv",
+    0
+   ]
+  }
+ },
+ "isamp": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "iu",
+    0
+   ],
+   "positive": [
+    "ienc",
+    0
+   ],
+   "negative": [
+    "ineg",
+    0
+   ],
+   "latent_image": [
+    "i2e",
+    0
+   ],
+   "seed": 1,
+   "steps": 6,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "denoise": 0.6
+  }
+ },
+ "idec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "isamp",
+    0
+   ],
+   "vae": [
+    "iv",
+    0
+   ]
+  }
+ },
+ "isave": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "idec",
+    0
+   ],
+   "filename_prefix": "H3Studio/img"
+  }
+ }
+}

@@ -1,0 +1,11 @@
+Style: Photorealistic cinema — no 3D render, no game engine, no illustration.
+Lighting: Natural light only — contre-jour backlight, camera on the shadow side, soft atmospheric haze. Key light from sky and windows only.
+Color: 60:30:10 — dominant / secondary / accent.
+Camera: Physical cine lens with real depth of field. 180° shutter motion blur.
+Skin: Pore-level realism — vellus hair, asymmetric moles, capillary flush, pore shadows matching the on-set light.
+Acting: Hollywood — micro-pauses before reactions, precise eye-line, living eyes with catch-lights, chest rise from breathing. Characters are never frozen; they are always reacting.
+Physics: Gravity and inertia respected — mass has real weight, correct contact shadows, no floating props.
+Composition: Rule of thirds and golden ratio. Every person is already moving from the first frame.
+Continuity: Characters, wardrobe, props and environment identical across every cut. No identity drift.
+Technical: 24 fps smooth motion. Sharp detail. No jitter, no flicker.
+Audio: Diegetic ambient SFX and room tone from the location, plus the spoken dialogue. Music only where the shot asks for it. No subtitles, no on-screen text.

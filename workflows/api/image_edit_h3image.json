@@ -1,0 +1,108 @@
+{
+ "iu": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "minimax_h3_image_pruned_w4a8.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "il": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "type": "minimax",
+   "device": "default"
+  }
+ },
+ "iv": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+  }
+ },
+ "ir1": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_person.png"
+  }
+ },
+ "ienc": {
+  "class_type": "MiniMaxH3ImageConditioning",
+  "inputs": {
+   "clip": [
+    "il",
+    0
+   ],
+   "vae": [
+    "iv",
+    0
+   ],
+   "prompt": "<Subject 1> is the woman in <Picture 1>. Change the background to a sunlit Galata street. Keep her face, hair, outfit, pose and hands exactly the same.",
+   "width": 1536,
+   "height": 2048,
+   "images.image_1": [
+    "ir1",
+    0
+   ]
+  }
+ },
+ "ineg": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "ienc",
+    0
+   ]
+  }
+ },
+ "isamp": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "iu",
+    0
+   ],
+   "positive": [
+    "ienc",
+    0
+   ],
+   "negative": [
+    "ineg",
+    0
+   ],
+   "latent_image": [
+    "ienc",
+    1
+   ],
+   "seed": 1,
+   "steps": 6,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "denoise": 1.0
+  }
+ },
+ "idec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "isamp",
+    0
+   ],
+   "vae": [
+    "iv",
+    0
+   ]
+  }
+ },
+ "isave": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "idec",
+    0
+   ],
+   "filename_prefix": "H3Studio/img"
+  }
+ }
+}

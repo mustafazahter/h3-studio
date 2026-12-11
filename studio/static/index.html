@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F5F5F3">
+<title>H3 Studio</title>
+<link rel="icon" href="static/img/favicon.svg" type="image/svg+xml">
+<script>
+  // Theme before first paint: ?theme= > saved choice > system preference.
+  (function () {
+    var t = null;
+    try { var q = new URLSearchParams(location.search).get('theme'); if (q === 'dark' || q === 'light') t = q; } catch (e) {}
+    if (!t) { try { var s = JSON.parse(localStorage.getItem('h3s-theme') || 'null'); if (s === 'dark' || s === 'light') t = s; } catch (e) {} }
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/app.css">
+</head>
+<body data-tab="gorsel">
+
+<!-- Shared SVG gradients for the try-on figure -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDD1D5"/><stop offset="1" stop-color="#AEB3B9"/></linearGradient>
+    <linearGradient id="gSkinSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A3A8AE"/><stop offset=".5" stop-color="#C8CCD0"/><stop offset="1" stop-color="#9EA3A9"/></linearGradient>
+    <linearGradient id="gHair" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#3A3D43"/><stop offset="1" stop-color="#0F1012"/></linearGradient>
+    <linearGradient id="gBase" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CCD0"/><stop offset=".45" stop-color="#E6E8EA"/><stop offset="1" stop-color="#C2C5CA"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- Navigation rail -->
+  <nav class="rail" aria-label="Ana gezinme">
+    <div class="mark" title="H3 Studio">H3</div>
+    <button type="button" class="rbtn lib-toggle" id="libToggle" title="Kütüphaneyi aç/kapat  [" aria-expanded="true"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5v15M9.5 4.5v15"/><path d="M13.6 5.2l4.6 14.1"/></svg><span class="rl">Kütüphane</span></button>
+    <div class="rsep"></div>
+    <div class="rtabs" id="rtabs" role="tablist" aria-label="Çalışma alanları">
+      <span class="rail-ind" id="railInd"></span>
+      <button type="button" class="rbtn" role="tab" data-tab="gorsel"><span class="n">01</span><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l4.6-4.6a1.2 1.2 0 0 1 1.7 0L14 16l2-2a1.2 1.2 0 0 1 1.7 0L20 16.3"/></svg><span class="rl">Görsel</span></button>
+      <button type="button" class="rbtn" role="tab" data-tab="video"><span class="n">02</span><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M16 10.2l3.6-2.1a.9.9 0 0 1 1.4.8v6.2a.9.9 0 0 1-1.4.8L16 13.8"/></svg><span class="rl">Video</span></button>
+      <button type="button" class="rbtn" role="tab" data-tab="giydirme"><span class="n">03</span><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.2a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.6v.9"/><path d="M12 10.4 3.8 16.3a1 1 0 0 0 .6 1.8h15.2a1 1 0 0 0 .6-1.8z"/></svg><span class="rl">Giydirme</span><span class="dotnew"></span></button>
+      <button type="button" class="rbtn" role="tab" data-tab="film"><span class="n">04</span><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="5" height="11" rx="1.3"/><rect x="9.5" y="6.5" width="5" height="11" rx="1.3"/><rect x="16" y="6.5" width="5" height="11" rx="1.3"/></svg><span class="rl">Film Ajanı</span><span class="dotnew"></span></button>
+      <button type="button" class="rbtn" role="tab" data-tab="projeler"><span class="n">05</span><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg><span class="rl">Projeler</span></button>
+    </div>
+    <div class="grow"></div>
+    <button type="button" class="rbtn" id="openSettings" title="Ayarlar"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></svg><span class="rl">Ayarlar</span></button>
+  </nav>
+
+  <!-- Library (collapsible, left) -->
+  <aside class="lib panel" id="lib" aria-label="Kütüphane">
+    <div class="lib-in">
+      <div class="lib-h"><span class="ix">L</span><span class="h-title">Kütüphane</span><span class="count" id="libCount">0 öğe</span><span class="spacer"></span>
+        <button type="button" class="ibtn sm" id="libCollapse" title="Kütüphaneyi daralt  [" aria-label="Kütüphaneyi daralt" aria-expanded="true"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/><path d="M15.2 10l-2 2 2 2"/></svg></button></div>
+      <div class="lib-actions">
+        <button type="button" class="btn btn-soft" id="newFolder"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg>Yeni klasör</button>
+        <button type="button" class="btn btn-ink" id="uploadBtn"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>Yükle</button>
+        <input type="file" id="fileInp" multiple accept="image/*,video/*,audio/*" hidden>
+      </div>
+      <div class="crumbs" id="crumbs"></div>
+      <div id="libFilterWrap" class="lib-filt"></div>
+      <div class="drop" id="dropZone" role="button" tabindex="0">
+        <span class="di"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg></span>
+        <p><span id="dropTxt">Görsel, video veya ses dosyalarını buraya bırak</span><small>jpg · png · webp · mp4 · mov · wav · mp3 · flac</small></p>
+      </div>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+    <div class="side-strip">
+      <button type="button" class="ibtn" id="libExpand" title="Kütüphaneyi aç  [" aria-label="Kütüphaneyi aç"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/><path d="M13 10l2 2-2 2"/></svg></button>
+      <span class="vlbl">Kütüphane</span><span class="vcount mono" id="libStripCount">0</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="brand">H3 <span>Studio</span><sup class="mono">v1.0</sup></div>
+      <span class="tsep"></span>
+      <div class="proj-wrap" id="projWrap">
+        <button type="button" class="proj" id="projBtn" aria-haspopup="menu"><span id="projName">Tüm çalışmalar</span> <small id="projKind">proje yok</small><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+        <div class="proj-menu sel-menu" id="projMenu" role="menu"></div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="pillComfy"><span class="dot"></span><span class="t">ComfyUI · denetleniyor</span></span>
+        <span class="pill pill-gpu" id="pillGpu" hidden><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.8" y="9.8" width="4.4" height="4.4" rx=".8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></svg><span class="mono">GPU</span><span class="vram"><i></i></span></span>
+        <span class="pill pill-drive" id="pillDrive"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.5h10a4 4 0 0 0 .6-7.95 6 6 0 0 0-11.5-1.3A4.6 4.6 0 0 0 7.2 18.5z"/></svg>Drive<span class="mono ok">kaydediliyor</span></span>
+        <button type="button" class="ibtn" id="themeBtn" title="Temayı değiştir" aria-label="Temayı değiştir"></button>
+        <button type="button" class="ibtn" id="openSettings2" title="Ayarlar" aria-label="Ayarlar"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></svg></button>
+      </div>
+    </header>
+
+    <div class="work">
+      <div class="ccol">
+        <section class="canvas panel">
+
+          <!-- ===== Görsel ===== -->
+          <div class="pane" data-pane="gorsel">
+            <div class="cv-h">
+              <div><div class="kick">01 — H3-Image · P-H3</div><h1 class="cv-title">Görsel</h1></div>
+              <div id="gModeSeg" class="cv-seg"></div>
+            </div>
+            <div class="stage gstage">
+              <div class="g-tray">
+                <div class="rgroup-h">Referanslar <span class="mono" id="gCount">0/16</span><span class="hint">1. görsel düzenlenen görseldir · @Görsel1, @Görsel2 … ile an</span></div>
+                <div class="rslots" id="gSlots"></div>
+              </div>
+              <div class="g-prev">
+                <div class="g-frame" id="gFrame"></div>
+                <div class="g-info" id="gInfo"></div>
+              </div>
+            </div>
+            <div class="composer" data-cmp="gorsel"></div>
+          </div>
+
+          <!-- ===== Video ===== -->
+          <div class="pane" data-pane="video">
+            <div class="cv-h">
+              <div><div class="kick">02 — MiniMax H3 · görüntü + ses</div><h1 class="cv-title">Video</h1></div>
+              <span class="vchip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M16 10.2l3.6-2.1a.9.9 0 0 1 1.4.8v6.2a.9.9 0 0 1-1.4.8L16 13.8"/></svg><span data-sum="v.chip">Ref2VA</span></span>
+            </div>
+            <div class="stage">
+              <div class="vmodes">
+                <button type="button" class="vmode" data-vmode="ref" aria-pressed="true"><div class="vm-top"><span class="vm-ic"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="7.5" width="13" height="13" rx="2.2"/><path d="M4 16.5V6a2 2 0 0 1 2-2h10.5"/></svg></span><span class="led"></span><span class="tag steel">Ref2VA</span></div><b>Referans</b><p>9 görsel · 3 video · 3 ses referansı</p></button>
+                <button type="button" class="vmode" data-vmode="frames" aria-pressed="false"><div class="vm-top"><span class="vm-ic"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="7" height="12" rx="1.6"/><rect x="14" y="6" width="7" height="12" rx="1.6"/><path d="M10.5 12h3"/></svg></span><span class="led"></span><span class="tag steel" id="flTag">I2VA · FL2VA</span></div><b>İlk / son kare</b><p>İlk kare, son kare ya da ikisi birden</p></button>
+                <button type="button" class="vmode" data-vmode="text" aria-pressed="false"><div class="vm-top"><span class="vm-ic"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 10.5h14M5 14.5h9M5 18.5h6"/></svg></span><span class="led"></span><span class="tag steel">T2VA</span></div><b>Metin</b><p>Yalnızca metinden görüntü ve ses</p></button>
+              </div>
+              <div class="vpanel" data-vm="ref" id="vRefPanel"></div>
+              <div class="vpanel" data-vm="frames">
+                <div class="fl-seg" id="flSeg"></div>
+                <div class="fl-wrap" id="flWrap"></div>
+              </div>
+              <div class="vpanel" data-vm="text">
+                <div class="t-empty"><span class="bigic"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 10.5h14M5 14.5h9M5 18.5h6"/></svg></span><div><h4>Yalnızca metin — referans gerekmez</h4><p>Sahneyi, kamerayı ve sesi tek paragrafta anlat. H3 görüntüyü ve sesi birlikte üretir; diyalog için repliği tırnak içinde yaz ve noktayla bitir, ortam sesini cümle sonunda belirt.</p></div></div>
+              </div>
+              <div class="vprev" id="vPrev" hidden></div>
+            </div>
+            <div class="composer" data-cmp="video"></div>
+          </div>
+
+          <!-- ===== Giydirme ===== -->
+          <div class="pane" data-pane="giydirme">
+            <div class="cv-h">
+              <div><div class="kick">03 — Sanal deneme</div><h1 class="cv-title">Giydirme <span class="newtag">Yeni</span></h1></div>
+              <div id="tOutSeg" class="cv-seg"></div>
+            </div>
+            <div class="stage tstage">
+              <div class="tryon-top"><span class="t">Gardırop</span><span class="mono" id="tCount">0/10 ürün</span><span class="spacer"></span><button type="button" class="linkbtn" id="tClearAll"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Ürünleri temizle</button></div>
+              <div class="tryon">
+                <div class="slots" id="tLeft"></div>
+                <div class="model" id="tModel" data-drop="model">
+                  <div class="m-top">
+                    <div class="m-name"><div class="kick">Model · Görsel 1</div><div class="mono" id="tModelName">—</div><div class="keep"><span class="kick">Korunuyor</span> <span id="tKeepTxt"></span></div></div>
+                    <div class="m-acts"><button type="button" class="glass" id="tModelSwap"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 0 1 13-4.6l1.8 1.8"/><path d="M19.5 4v4.5H15"/><path d="M19.5 13a7.5 7.5 0 0 1-13 4.6l-1.8-1.8"/><path d="M4.5 20v-4.5H9"/></svg>Değiştir</button><button type="button" class="glass sq" id="tModelClear" title="Modeli kaldır" aria-label="Modeli kaldır"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+                  </div>
+                  <svg class="orbit" viewBox="0 0 340 56" preserveAspectRatio="none" aria-hidden="true">
+                    <ellipse cx="170" cy="28" rx="164" ry="22" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="3 5"/>
+                    <circle r="3.5" fill="currentColor"><animateMotion dur="6s" repeatCount="indefinite" path="M6 28a164 22 0 1 0 328 0a164 22 0 1 0 -328 0"/></circle>
+                  </svg>
+                  <div class="plinth"><i></i></div>
+                  <div class="fig-wrap" id="figWrap"></div>
+                  <div class="m-bot">
+                    <span class="outpill" id="tOutPill"><span id="tOutTxt">Görsel çıktısı</span><span class="mono" id="tOutMeta">2K · 3:4</span></span>
+                  </div>
+                </div>
+                <div class="slots" id="tRight"></div>
+              </div>
+            </div>
+            <div class="composer">
+              <div class="cmp cmp-line">
+                <svg class="i stl" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.8l1.5 4.6a2 2 0 0 0 1.3 1.3L18.4 11l-4.6 1.5a2 2 0 0 0-1.3 1.3L11 18.4l-1.5-4.6a2 2 0 0 0-1.3-1.3L3.6 11l4.6-1.5a2 2 0 0 0 1.3-1.3z"/><path d="M18.5 15.5v4M16.5 17.5h4"/></svg>
+                <input class="cl-inp" id="tNote" placeholder="Stil notu (isteğe bağlı) — ör. akşam daveti, yumuşak stüdyo ışığı" aria-label="Stil notu">
+                <span class="cl-sum mono" data-sum="t.line"></span>
+                <button type="button" class="btn-go" data-go="giydirme"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.2a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.6v.9"/><path d="M12 10.4 3.8 16.3a1 1 0 0 0 .6 1.8h15.2a1 1 0 0 0 .6-1.8z"/></svg><span class="bl">Giydir</span><span class="kbd">⌘↵</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== Film Ajanı ===== -->
+          <div class="pane" data-pane="film">
+            <div class="cv-h">
+              <div><div class="kick">04 — Ajan</div><h1 class="cv-title">Film Ajanı <span class="newtag">Yeni</span></h1></div>
+              <div class="tpls" id="tpls">
+                <button type="button" class="tpl" data-tpl="default"><span class="ti"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="5" height="11" rx="1.3"/><rect x="9.5" y="6.5" width="5" height="11" rx="1.3"/><rect x="16" y="6.5" width="5" height="11" rx="1.3"/></svg></span><span class="led"></span><span><b>Varsayılan</b><small>≤ 60 sn kısa film · bölümler birleştirilir</small></span></button>
+                <button type="button" class="tpl" data-tpl="shotlist"><span class="ti"><svg class="i" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M4 10l-.6-3.2a1.2 1.2 0 0 1 1-1.4l13-2.3a1.2 1.2 0 0 1 1.4 1l.4 2.4L4 10z"/><path d="M8.3 5.6l2.2 3.1M13 4.8l2.2 3.1"/></svg></span><span class="led"></span><span><b>Yönetmen shotlist'i</b><small>Stil öneki · sahne → 15 sn prompt → CUT</small></span></button>
+              </div>
+            </div>
+            <div class="stage" id="filmStage">
+              <div class="runbar" id="runBar"></div>
+              <div class="prefix impbox" id="prefixBox">
+                <button type="button" class="imp-h" data-imptoggle="prefix"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3.5 8.5 12 13l8.5-4.5z"/><path d="M3.5 12.5 12 17l8.5-4.5"/><path d="M3.5 16.3 12 20.8l8.5-4.5"/></svg><span>Stil öneki</span><span class="tag">her çekime eklenir</span><span class="prev" id="prefixPrev"></span><svg class="i chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+                <div class="imp-b"><textarea spellcheck="false" id="prefixTa" aria-label="Stil öneki"></textarea></div>
+              </div>
+              <div class="pipe" id="pipe"></div>
+              <div class="ffinal" id="filmFinal" hidden></div>
+              <div class="sec-h"><h3>Storyboard</h3><span class="mono" id="sbMeta"></span></div>
+              <div class="sb locked" id="sb"></div>
+              <div class="shotlist">
+                <div class="sec-h"><h3>Sahneler</h3><span class="mono" id="shotMeta"></span><span class="spacer"></span><button type="button" class="linkbtn" id="copyAll"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.2A1.7 1.7 0 0 0 13.8 4.5H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3"/></svg>Tümünü kopyala</button></div>
+                <div id="scenes"></div>
+              </div>
+              <div class="deflist">
+                <div class="sec-h"><h3>Plan</h3><span class="mono" id="defMeta"></span></div>
+                <div id="defRows"></div>
+              </div>
+              <div class="revise"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.8l1.5 4.6a2 2 0 0 0 1.3 1.3L18.4 11l-4.6 1.5a2 2 0 0 0-1.3 1.3L11 18.4l-1.5-4.6a2 2 0 0 0-1.3-1.3L3.6 11l4.6-1.5a2 2 0 0 0 1.3-1.3z"/></svg><input class="inp" id="reviseInp" placeholder="Tek cümleyle düzelt — ör. 2b'de taksici konuşmasın, kamera daha yavaş insin" aria-label="Tek cümleyle düzelt"><button type="button" class="btn btn-ink" id="reviseBtn">Düzelt</button></div>
+            </div>
+            <div class="composer">
+              <div class="cmp film-cmp">
+                <div class="fc-main">
+                  <div class="fc-top"><span class="kick">Fikir / senaryo</span><span class="mono" id="fChars"></span></div>
+                  <textarea id="fIdea" spellcheck="false" placeholder="Ayşe, gece İstanbul'da bir çatı katında şehre veda eder; telefonla kısa bir konuşmadan sonra merdivenlerden inip sokakta bekleyen taksiye biner…" aria-label="Fikir veya senaryo"></textarea>
+                  <div class="frefs" id="fRefs"></div>
+                </div>
+                <div class="fc-acts">
+                  <button type="button" class="btn btn-soft" id="planBtn"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.8l1.5 4.6a2 2 0 0 0 1.3 1.3L18.4 11l-4.6 1.5a2 2 0 0 0-1.3 1.3L11 18.4l-1.5-4.6a2 2 0 0 0-1.3-1.3L3.6 11l4.6-1.5a2 2 0 0 0 1.3-1.3z"/></svg>Planı oluştur</button>
+                  <button type="button" class="btn-go" data-go="film"><span class="bl">Üretimi başlat</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== Projeler ===== -->
+          <div class="pane" data-pane="projeler">
+            <div class="cv-h">
+              <div><div class="kick">05 — Çalışmalar</div><h1 class="cv-title">Projeler</h1></div>
+              <button type="button" class="btn btn-ink" id="newProj"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>Yeni proje</button>
+            </div>
+            <div class="stage"><p class="p-lead">Bir proje; bir kütüphane klasörü ve içinde üretilen sonuçlar ile film çalışmalarıdır. Açtığında kütüphane ve sonuçlar o projeye göre süzülür, yeni üretimler projeye eklenir.</p><div class="pgrid" id="pgrid"></div></div>
+          </div>
+        </section>
+
+        <!-- Results -->
+        <section class="strip panel" id="strip" aria-label="Sonuçlar">
+          <div class="strip-h">
+            <span class="ix">Q</span><span class="h-title">Sonuçlar</span><span class="count" id="jobCount">0</span>
+            <span class="runpill" id="runPill" hidden><span class="dot"></span><span id="runTxt">0 çalışıyor</span></span>
+            <span class="spacer"></span>
+            <div id="resFilter" class="res-filt"></div>
+            <button type="button" class="ibtn colbtn" id="colBtn" title="Sonuçları daralt" aria-label="Sonuçları daralt"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+          </div>
+          <div class="track" id="track"></div>
+        </section>
+      </div>
+
+      <!-- Inspector (collapsible, right) -->
+      <aside class="insp panel" id="insp" aria-label="Seçenekler">
+        <div class="insp-in">
+          <div class="insp-h"><div><div class="h-title">Seçenekler</div><div class="insp-sub" id="inspSub"></div></div>
+            <button type="button" class="ibtn sm" id="inspCollapse" title="Seçenekleri daralt  ]" aria-label="Seçenekleri daralt" aria-expanded="true"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M15 4.5v15"/><path d="M8.8 10l2 2-2 2"/></svg></button></div>
+          <div class="ipane" data-ip="gorsel"></div>
+          <div class="ipane" data-ip="video"></div>
+          <div class="ipane" data-ip="giydirme"></div>
+          <div class="ipane" data-ip="film"></div>
+          <div class="ipane" data-ip="projeler"></div>
+        </div>
+        <div class="side-strip">
+          <button type="button" class="ibtn" id="inspExpand" title="Seçenekleri aç  ]" aria-label="Seçenekleri aç"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M15 4.5v15"/><path d="M11 10l-2 2 2 2"/></svg></button>
+          <span class="vlbl">Seçenekler</span><span class="vcount mono" id="inspStripLbl"></span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="status">
+    <span class="s-i"><span class="led" id="sbComfyLed"></span><b>ComfyUI</b> <span id="sbComfy">127.0.0.1:8188</span></span>
+    <span class="s-i">kuyruk <b id="sbQueue">boşta</b></span>
+    <button type="button" class="s-i s-miss" id="sbMissing" hidden></button>
+    <span class="spacer"></span>
+    <span class="s-i">VRAM <b id="sbVram">—</b></span>
+    <span class="s-i"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.5h10a4 4 0 0 0 .6-7.95 6 6 0 0 0-11.5-1.3A4.6 4.6 0 0 0 7.2 18.5z"/></svg><b id="sbDrive">Drive'ım/H3Studio</b></span>
+    <span class="s-i attr" title="MiniMax H3 Community License — çıktılar yapay zekâ ile üretilmiştir">Powered by <b>MiniMax H3</b> · H3-Image · yapay zekâ üretimi</span>
+  </footer>
+</div>
+
+<!-- Settings dialog -->
+<div class="scrim" id="settings" aria-hidden="true">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="setTitle" tabindex="-1">
+    <nav class="dlg-nav">
+      <div class="h-title" id="setTitle">Ayarlar</div>
+      <div class="insp-sub">Bu Colab oturumu için</div>
+      <button type="button" class="dn on" data-go-sec="s-prompt"><span class="n">01</span>Prompt iyileştirme</button>
+      <button type="button" class="dn" data-go-sec="s-lora"><span class="n">02</span>LoRA grupları</button>
+      <button type="button" class="dn" data-go-sec="s-drive"><span class="n">03</span>Depolama</button>
+      <button type="button" class="dn" data-go-sec="s-conn"><span class="n">04</span>Bağlantı</button>
+      <button type="button" class="dn" data-go-sec="s-theme"><span class="n">05</span>Görünüm</button>
+      <div class="foot">H3 Studio 1.0<br>MiniMax H3 · H3-Image · P-H3</div>
+    </nav>
+    <div class="dlg-body" id="setBody"></div>
+    <div class="dlg-f">
+      <span class="faint">Ayarlar · Drive'ım/H3Studio/config.json</span><span class="spacer"></span>
+      <button type="button" class="btn btn-soft" data-close-set>İptal</button>
+      <button type="button" class="btn btn-ink" id="saveSet">Kaydet</button>
+    </div>
+    <button type="button" class="ibtn dlg-x" data-close-set title="Kapat" aria-label="Kapat"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+  </div>
+</div>
+
+<!-- Lightbox viewer -->
+<div class="lb" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Medya görüntüleyici">
+  <div class="lb-top"><span class="lb-count mono"></span><span class="spacer"></span><span class="lb-keys mono">← → gezin · Esc kapat</span><button type="button" class="lb-x" data-lbclose title="Kapat (Esc)" aria-label="Kapat"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+  <button type="button" class="lb-nav prev" data-lbnav="-1" aria-label="Önceki"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"/></svg></button>
+  <figure class="lb-stage"></figure>
+  <button type="button" class="lb-nav next" data-lbnav="1" aria-label="Sonraki"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg></button>
+  <div class="lb-info"><div class="lb-tx"><b class="lb-name"></b><span class="lb-meta mono"></span><p class="lb-prompt"></p></div><div class="lb-acts"></div></div>
+</div>
+
+<div class="mscrim" id="modal" aria-hidden="true"></div>
+<div class="mention" id="mentionMenu" role="listbox" aria-label="Referanslar"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="ti"></span><span class="tx"></span></div>
+
+<script type="module" src="static/app.js"></script>
+</body>
+</html>

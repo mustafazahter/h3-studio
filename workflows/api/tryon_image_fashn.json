@@ -1,0 +1,57 @@
+{
+ "fl": {
+  "class_type": "FashnVtonLoader",
+  "inputs": {
+   "model": "fashn-ai/fashn-vton-1.5"
+  }
+ },
+ "fp": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_person.png"
+  }
+ },
+ "fg0": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_garment.png"
+  }
+ },
+ "fv0": {
+  "class_type": "FashnVtonInference",
+  "inputs": {
+   "pipeline": [
+    "fl",
+    0
+   ],
+   "person_image": [
+    "fp",
+    0
+   ],
+   "garment_image": [
+    "fg0",
+    0
+   ],
+   "garment_photo_type": "flat-lay",
+   "category": "one-pieces",
+   "skip_cfg_last_n_steps": 1,
+   "segmentation_free": true,
+   "steps": 30,
+   "cfg": 1.5,
+   "seed": 1,
+   "keep_model_loaded": true,
+   "pose_source": "auto",
+   "parser_backend": "fashn_human_parser"
+  }
+ },
+ "isave": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "fv0",
+    0
+   ],
+   "filename_prefix": "H3Studio/tryon"
+  }
+ }
+}

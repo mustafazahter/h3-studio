@@ -1,0 +1,280 @@
+{
+ "unet": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "clip": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "type": "minimax",
+   "device": "default"
+  }
+ },
+ "vae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+  }
+ },
+ "avae": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+  }
+ },
+ "lora": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "unet",
+    0
+   ],
+   "lora_name": "pika_h3_flex_ref2va_v1_bf16.safetensors",
+   "strength_model": 1.0
+  }
+ },
+ "ri0": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_reference.png"
+  }
+ },
+ "ri1": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "h3s_example_last_frame_of_source.png"
+  }
+ },
+ "cond": {
+  "class_type": "MiniMaxH3ReferenceToVideo",
+  "inputs": {
+   "clip": [
+    "clip",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ],
+   "prompt": "subject_definitions:\n<Subject 1> is the woman in <Picture 1>.\n<Picture 2> is the last frame of the previous clip; the video continues directly from it.\n\nsummary:\n[reference generation] <Subject 1> walks across a night rooftop.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair and outfit.\n\ndetailed_description:\n[Shot 1] <Subject 1> walks toward the camera along the rooftop edge; the city glows behind her. The camera tracks backward.\n\noverall_soundscape:\nFootsteps on concrete, wind, distant traffic.\n\nnon_diegetic_music:\nN/A",
+   "width": 1344,
+   "height": 768,
+   "length": 192,
+   "audio_vae": [
+    "avae",
+    0
+   ],
+   "ref_image_size": "match",
+   "ref_images.ref_image_0": [
+    "ri0",
+    0
+   ],
+   "ref_images.ref_image_1": [
+    "ri1",
+    0
+   ]
+  }
+ },
+ "ev": {
+  "class_type": "LoadVideo",
+  "inputs": {
+   "file": "h3s_example_tail.mp4"
+  }
+ },
+ "ec": {
+  "class_type": "GetVideoComponents",
+  "inputs": {
+   "video": [
+    "ev",
+    0
+   ]
+  }
+ },
+ "ea": {
+  "class_type": "LoadAudio",
+  "inputs": {
+   "audio": "h3s_example_tail.flac"
+  }
+ },
+ "mc": {
+  "class_type": "MiniMaxH3MotionContext",
+  "inputs": {
+   "conditioning": [
+    "cond",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ],
+   "latent": [
+    "cond",
+    1
+   ],
+   "context_length": "22",
+   "audio_context_length": 18,
+   "hold": "pinned",
+   "geiru_drop": false,
+   "sound_release": 12,
+   "context_frames": [
+    "ec",
+    0
+   ],
+   "audio_vae": [
+    "avae",
+    0
+   ],
+   "context_audio": [
+    "ea",
+    0
+   ]
+  }
+ },
+ "guider": {
+  "class_type": "BasicGuider",
+  "inputs": {
+   "model": [
+    "lora",
+    0
+   ],
+   "conditioning": [
+    "mc",
+    0
+   ]
+  }
+ },
+ "noise": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": 1
+  }
+ },
+ "ksel": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "lcm"
+  }
+ },
+ "sig": {
+  "class_type": "ManualSigmas",
+  "inputs": {
+   "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
+  }
+ },
+ "samp": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "noise": [
+    "noise",
+    0
+   ],
+   "guider": [
+    "guider",
+    0
+   ],
+   "sampler": [
+    "ksel",
+    0
+   ],
+   "sigmas": [
+    "sig",
+    0
+   ],
+   "latent_image": [
+    "mc",
+    2
+   ]
+  }
+ },
+ "dec": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "samp",
+    0
+   ],
+   "vae": [
+    "vae",
+    0
+   ]
+  }
+ },
+ "adec": {
+  "class_type": "VAEDecodeAudio",
+  "inputs": {
+   "samples": [
+    "samp",
+    0
+   ],
+   "vae": [
+    "avae",
+    0
+   ]
+  }
+ },
+ "mt": {
+  "class_type": "MiniMaxH3MotionContextTrim",
+  "inputs": {
+   "images": [
+    "dec",
+    0
+   ],
+   "trim_frames": [
+    "mc",
+    1
+   ],
+   "audio": [
+    "adec",
+    0
+   ],
+   "fps": 24.0,
+   "level_first_frame": true,
+   "match_tail": true,
+   "geiru_drop": [
+    "mc",
+    3
+   ]
+  }
+ },
+ "sa": {
+  "class_type": "SaveAudioAdvanced",
+  "inputs": {
+   "audio": [
+    "mt",
+    1
+   ],
+   "filename_prefix": "H3Studio/vid_audio",
+   "format": "flac"
+  }
+ },
+ "cv": {
+  "class_type": "CreateVideo",
+  "inputs": {
+   "images": [
+    "mt",
+    0
+   ],
+   "audio": [
+    "mt",
+    1
+   ],
+   "fps": 24.0
+  }
+ },
+ "sv": {
+  "class_type": "SaveVideo",
+  "inputs": {
+   "video": [
+    "cv",
+    0
+   ],
+   "filename_prefix": "H3Studio/vid",
+   "format": "mp4",
+   "format.codec": "h264"
+  }
+ }
+}

@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H3 Studio — Porcelain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{
+  --bg:#F5F5F3; --panel:#FFFFFF;
+  --ink:#0B0B0C; --ink2:#222327; --gr1:#45484E; --gr2:#6A6D74; --gr3:#9A9DA3; --gr4:#C4C6CA;
+  --hair:rgba(11,11,12,.06); --hair2:rgba(11,11,12,.09);
+  --wash:#F3F4F5; --wash2:#EAECEE;
+  --steel:#3E5C76; --steel2:#5B7893; --steel-t:rgba(62,92,118,.08); --steel-t2:rgba(62,92,118,.15);
+  --sh-panel:0 0 0 1px rgba(11,11,12,.035),0 2px 6px -2px rgba(14,16,20,.04),0 28px 60px -36px rgba(14,16,20,.16);
+  --sh-raise:0 0 0 1px rgba(11,11,12,.04),0 1px 2px rgba(14,16,20,.05),0 8px 18px -10px rgba(14,16,20,.16);
+  --sh-pop:0 0 0 1px rgba(11,11,12,.05),0 4px 10px -4px rgba(14,16,20,.08),0 32px 70px -24px rgba(14,16,20,.26);
+  --ease:cubic-bezier(.32,.72,0,1);
+  --ui:"Manrope",system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--ui);font-size:13px;line-height:1.45;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.003em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input,textarea{font:inherit;color:inherit}
+::selection{background:var(--steel-t2)}
+.mono{font-family:var(--mono);font-feature-settings:"tnum"}
+.i{stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.spacer{flex:1}
+.faint{color:var(--gr3)}
+:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--steel)}
+*{scrollbar-width:thin;scrollbar-color:rgba(11,11,12,.14) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(11,11,12,.12);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+
+@keyframes paneIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes jobIn{from{opacity:0;transform:translateX(-14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{transform:scale(1);opacity:.6}80%,100%{transform:scale(2.6);opacity:0}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- Shell ---------- */
+.app{display:grid;grid-template-columns:84px auto minmax(0,1fr);height:100vh;padding:12px 12px 12px 0}
+.panel{background:var(--panel);border-radius:20px;box-shadow:var(--sh-panel)}
+.rail{display:flex;flex-direction:column;align-items:center;padding:2px 0 0;min-height:0}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;letter-spacing:-.03em;box-shadow:0 10px 22px -12px rgba(11,11,12,.7),inset 0 1px 0 rgba(255,255,255,.14);margin-bottom:14px}
+.rtabs{position:relative;display:flex;flex-direction:column;gap:4px}
+.rail-ind{position:absolute;left:0;top:0;width:68px;height:60px;border-radius:14px;background:#fff;box-shadow:var(--sh-raise);transition:transform .45s var(--ease);z-index:0}
+.rbtn{position:relative;z-index:1;width:68px;height:60px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--gr2);font-size:10.5px;font-weight:650;letter-spacing:0}
+.rbtn:hover,.rbtn.on{color:var(--ink)}
+.rbtn .dotnew{position:absolute;top:9px;right:15px;width:5px;height:5px;border-radius:50%;background:var(--steel)}
+.rsep{width:26px;height:1px;background:var(--hair2);margin:10px 0}
+.rail .grow{flex:1}
+.lib-toggle.on{color:var(--ink)}
+
+/* ---------- Library ---------- */
+.lib{width:272px;margin-right:10px;display:flex;flex-direction:column;min-height:0;padding:18px 16px 0;overflow:hidden}
+.lib-h{display:flex;align-items:baseline;justify-content:space-between}
+.h-title{font-size:15px;font-weight:750;letter-spacing:-.02em}
+.count{font-family:var(--mono);font-size:10.5px;color:var(--gr3)}
+.lib-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.btn{height:34px;border-radius:10px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:650;font-size:12.5px;white-space:nowrap;transition:transform .25s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-soft{background:var(--wash);color:var(--ink2)}
+.btn-soft:hover{background:var(--wash2)}
+.btn-ink{background:var(--ink);color:#fff;box-shadow:0 8px 16px -10px rgba(11,11,12,.7)}
+.btn-ink:hover{transform:translateY(-1px)}
+.crumbs{display:flex;align-items:center;gap:5px;margin-top:16px;font-size:12px;color:var(--gr3);min-height:18px}
+.crumbs b{color:var(--ink);font-weight:650}
+.crumbs button:hover{color:var(--ink)}
+.lib .seg{margin-top:10px}
+.drop{margin-top:12px;border-radius:14px;background:var(--wash);padding:13px 12px;display:flex;gap:10px;align-items:center;color:var(--gr2);position:relative}
+.drop::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--steel);background:var(--steel-t);opacity:0;transition:opacity .25s var(--ease)}
+.drop.over::before{opacity:1}
+.drop .di{width:32px;height:32px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 1px 2px rgba(14,16,20,.06)}
+.drop p{font-size:11.5px;line-height:1.35;color:var(--gr1);font-weight:550}
+.drop small{display:block;font-family:var(--mono);font-size:10px;color:var(--gr3);margin-top:2px}
+.lib-grid{flex:1;min-height:0;overflow:auto;margin:14px -16px 0;padding:2px 16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;align-content:start}
+.it{min-width:0;cursor:grab}
+.it-th{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--hair);transition:transform .35s var(--ease)}
+.it:hover .it-th{transform:translateY(-2px)}
+.it-th>.art{position:absolute;inset:0}
+.it-badge{position:absolute;left:6px;top:6px;z-index:6;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.9);color:var(--ink2);letter-spacing:.01em}
+.it-dur{position:absolute;right:6px;top:6px;z-index:6;font-family:var(--mono);font-size:9.5px;padding:2px 5px;border-radius:6px;background:rgba(11,11,12,.62);color:#fff}
+.it-ref{position:absolute;left:6px;bottom:6px;z-index:6;height:23px;padding:0 8px 0 6px;border-radius:8px;background:rgba(255,255,255,.92);font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;box-shadow:0 2px 6px -2px rgba(14,16,20,.18);transition:transform .25s var(--ease)}
+.it-ref:hover{transform:translateY(-1px)}
+.it-ref.on{background:var(--ink);color:#fff}
+.it-nm{font-size:11.5px;font-weight:650;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-mt{font-family:var(--mono);font-size:9.5px;color:var(--gr3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder{grid-column:span 2;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:13px;background:var(--wash);text-align:left;color:var(--gr1)}
+.folder:hover{background:var(--wash2)}
+.folder span{flex:1;display:flex;flex-direction:column}
+.folder b{font-size:12.5px;color:var(--ink);font-weight:650}
+.folder small{font-family:var(--mono);font-size:10px;color:var(--gr3)}
+.lib-empty{grid-column:span 2;padding:30px 10px;text-align:center;color:var(--gr3);font-size:12px}
+
+/* ---------- Main ---------- */
+.main{display:grid;grid-template-rows:56px minmax(0,1fr);min-width:0;min-height:0}
+.topbar{display:flex;align-items:center;gap:14px;padding:0 4px 12px 6px}
+.brand{font-size:15.5px;font-weight:800;letter-spacing:-.035em}
+.brand span{color:var(--gr3);font-weight:600}
+.tsep{width:1px;height:18px;background:var(--hair2)}
+.proj{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:var(--gr1);height:30px;padding:0 8px;border-radius:9px}
+.proj:hover{background:rgba(11,11,12,.04)}
+.proj small{font-family:var(--mono);font-size:10px;color:var(--gr3);font-weight:500}
+.pills{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pill{height:30px;padding:0 12px;border-radius:30px;background:#fff;box-shadow:var(--sh-raise);display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:var(--gr1);white-space:nowrap}
+.pill .mono{font-weight:500;font-size:11.5px;color:var(--ink2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--steel);position:relative}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--steel);animation:pulse 2.2s var(--ease) infinite}
+.pill-drive .ok{color:var(--steel)}
+.ibtn{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--gr2)}
+.ibtn:hover{background:var(--wash);color:var(--ink)}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:10px;min-height:0}
+body[data-tab="projeler"] .work{grid-template-columns:minmax(0,1fr)}
+body[data-tab="projeler"] .insp{display:none}
+.ccol{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;min-height:0;min-width:0}
+.canvas{position:relative;min-height:0;overflow:hidden}
+.pane{display:none;flex-direction:column;height:100%;min-height:0}
+.pane.on{display:flex;animation:paneIn .45s var(--ease)}
+.cv-h{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px 14px;flex:none}
+.kick{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--gr3);text-transform:uppercase;font-weight:500}
+.cv-title{white-space:nowrap;font-size:22px;font-weight:750;letter-spacing:-.035em;line-height:1.15;display:flex;align-items:center;gap:9px;margin-top:3px}
+.newtag{font-family:var(--ui);font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--steel);background:var(--steel-t);padding:2px 8px;border-radius:20px}
+.stage{flex:1;min-height:0;overflow:auto;padding:2px 24px 16px}
+.composer{flex:none;padding:0 14px 14px}
+
+/* ---------- Controls ---------- */
+.seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));background:var(--wash);border-radius:11px;padding:3px;isolation:isolate}
+.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(14,16,20,.08),0 4px 10px -6px rgba(14,16,20,.2);transform:translateX(calc(100% * var(--i)));transition:transform .42s var(--ease);z-index:-1}
+.seg button{height:30px;font-size:12px;font-weight:650;color:var(--gr2);border-radius:8px;white-space:nowrap;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-width:0;overflow:hidden}
+.seg button:hover,.seg button.on{color:var(--ink)}
+.seg button small{font-size:9.5px;font-weight:550;color:var(--gr3)}
+.seg.tall button{height:40px}
+.seg.mono-l button{font-family:var(--mono);font-size:11.5px;font-weight:500}
+.seg.sm button{height:26px;font-size:11.5px}
+.seg.dis{opacity:.4;pointer-events:none}
+.seg.hero{padding:4px;border-radius:14px;min-width:320px}
+.seg.hero .seg-thumb{top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:10px;background:var(--ink);box-shadow:0 10px 20px -10px rgba(11,11,12,.7)}
+.seg.hero button{height:46px;flex-direction:row;gap:10px;font-size:13.5px;font-weight:700;color:var(--gr2);text-align:left;justify-content:flex-start;padding:0 14px}
+.seg.hero button.on{color:#fff}
+.seg.hero button.on small{color:rgba(255,255,255,.55)}
+.seg.hero .hl{display:flex;flex-direction:column;line-height:1.15}
+.seg.hero small{font-size:10px;font-family:var(--mono);font-weight:500}
+
+.sw{position:relative;width:34px;height:20px;border-radius:20px;background:#DCDEE1;flex:none}
+.sw::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ink);opacity:0;transition:opacity .25s var(--ease)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .38s var(--ease)}
+.sw[aria-checked="true"]::before{opacity:1}
+.sw[aria-checked="true"]::after{transform:translateX(14px)}
+.sw:disabled{opacity:.35;cursor:not-allowed}
+
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;--p:50%}
+.rng:focus{outline:none;box-shadow:none}
+.rng::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p),#E2E4E7 var(--p))}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-7px;box-shadow:0 0 0 1px rgba(11,11,12,.1),0 2px 6px rgba(11,11,12,.2);transition:transform .25s var(--ease)}
+.rng:active::-webkit-slider-thumb{transform:scale(1.15)}
+.rng:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--steel-t2),0 0 0 1px var(--steel)}
+.rng::-moz-range-track{height:4px;border-radius:4px;background:#E2E4E7}
+.rng::-moz-range-progress{height:4px;border-radius:4px;background:var(--ink)}
+.rng::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(11,11,12,.1),0 2px 6px rgba(11,11,12,.2)}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--gr3);margin-top:2px;padding:0 3px}
+
+.sel{position:relative}
+.sel-btn{width:100%;height:38px;border-radius:10px;background:var(--wash);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 0 12px;font-weight:650;font-size:12.5px}
+.sel-btn:hover{background:var(--wash2)}
+.sel-btn .i{transition:transform .35s var(--ease)}
+.sel.open .sel-btn .i{transform:rotate(180deg)}
+.sel-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border-radius:13px;box-shadow:var(--sh-pop);padding:5px;z-index:40;opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top center;pointer-events:none;transition:opacity .22s var(--ease),transform .35s var(--ease);max-height:280px;overflow:auto}
+.sel.open .sel-menu{opacity:1;transform:none;pointer-events:auto}
+.sel-opt{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:550;color:var(--gr1)}
+.sel-opt:hover{background:var(--wash);color:var(--ink)}
+.sel-opt .i{opacity:0}
+.sel-opt.on{color:var(--ink);font-weight:700}
+.sel-opt.on .i{opacity:1}
+
+.inp{height:38px;border-radius:10px;background:var(--wash);border:0;padding:0 12px;width:100%;font-size:12.5px;outline:none;min-width:0}
+.inp::placeholder{color:var(--gr3)}
+.inp:focus,.ta:focus{box-shadow:0 0 0 1.5px var(--steel),0 0 0 5px var(--steel-t)}
+.inp.mono{font-family:var(--mono);font-size:12px}
+.ta{width:100%;border:0;outline:0;background:var(--wash);border-radius:12px;padding:10px 12px;resize:none;font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink2)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:30px;padding:0 12px 0 10px;border-radius:30px;background:var(--wash);font-size:12px;font-weight:650;color:var(--gr1);display:inline-flex;align-items:center;gap:6px}
+.chip:hover{color:var(--ink)}
+.chip .ck{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.25px var(--gr4);display:grid;place-items:center;position:relative}
+.chip .ck .i{opacity:0;transform:scale(.6);transition:opacity .2s var(--ease),transform .3s var(--ease);color:#fff;position:relative}
+.chip .ck::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ink);opacity:0;transition:opacity .2s var(--ease)}
+.chip.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.25px var(--ink)}
+.chip.on .ck::before,.chip.on .ck .i{opacity:1;transform:none}
+.chip.single{padding:0 12px}
+
+.grp{padding:16px 20px;border-top:1px solid var(--hair)}
+.grp:first-child{border-top:0}
+.glabel{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--gr1);margin-bottom:10px;letter-spacing:.005em}
+.glabel em{font-style:normal;font-weight:550;color:var(--gr3)}
+.glabel .val{font-family:var(--mono);font-weight:500;color:var(--ink);font-size:11.5px}
+.hint{font-size:11px;line-height:1.4;color:var(--gr3);margin-top:8px;display:flex;gap:6px;align-items:flex-start}
+.hint .i{margin-top:1px}
+.sect{display:flex;align-items:center;gap:8px;padding:18px 20px 0;font-size:10px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gr3)}
+.sect::after{content:"";flex:1;height:1px;background:var(--hair)}
+.sect+.grp{border-top:0}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.swrow+.swrow{margin-top:14px}
+.swrow .lbl{font-size:12.5px;font-weight:650;color:var(--ink)}
+.swrow .sub{font-size:11px;color:var(--gr3);margin-top:1px;line-height:1.35}
+.swrow.dis .lbl{color:var(--gr3)}
+
+.ar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ar button{height:54px;border-radius:10px;background:var(--wash);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--gr2)}
+.ar button:hover{color:var(--ink)}
+.ar .shape{border:1.4px solid currentColor;border-radius:2.5px}
+.ar .shape.auto{border-style:dashed}
+.ar button.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.25px var(--ink)}
+.seed{display:flex;gap:6px}
+
+.tag{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;font-weight:500;padding:2px 7px;border-radius:6px;background:var(--wash2);color:var(--gr1);letter-spacing:.01em;white-space:nowrap}
+.tag.steel{background:var(--steel-t2);color:var(--steel)}
+.tag.ink{background:var(--ink);color:#fff}
+
+/* ---------- Inspector ---------- */
+.insp{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.insp-h{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 12px 20px;border-bottom:1px solid var(--hair);flex:none}
+.insp-sub{font-size:11px;color:var(--gr3);margin-top:1px}
+.ipane{display:none;flex-direction:column;flex:1;min-height:0}
+.ipane.on{display:flex;animation:paneIn .4s var(--ease)}
+.ib{flex:1;min-height:0;overflow:auto;padding-bottom:6px}
+.if{flex:none;padding:14px 20px 16px;border-top:1px solid var(--hair);background:linear-gradient(180deg,#fff,#FBFBFB)}
+.sumrow{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--gr2);padding:3px 0}
+.sumrow b{font-weight:500;color:var(--ink);font-family:var(--mono);font-size:11px}
+.method{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--wash);margin-bottom:10px;font-size:11px;line-height:1.45;color:var(--gr1)}
+.method b{color:var(--ink);font-weight:700}
+.method .i{color:var(--steel);margin-top:1px}
+.vid-only{display:none}
+body.t-video .vid-only{display:block;animation:paneIn .45s var(--ease)}
+
+/* ---------- Composer ---------- */
+.cmp{background:#fff;border-radius:16px;box-shadow:0 0 0 1px rgba(11,11,12,.07),0 12px 32px -20px rgba(14,16,20,.3)}
+.pe{position:relative;font-size:14px;line-height:1.6;letter-spacing:-.005em}
+.pe-hl,.pe-ta{padding:13px 16px 4px;white-space:pre-wrap;overflow-wrap:break-word;font:inherit;letter-spacing:inherit}
+.pe-hl{position:absolute;inset:0;color:var(--ink);pointer-events:none;overflow:hidden}
+.pe-hl mark{background:var(--steel-t2);color:var(--steel);border-radius:5px;box-shadow:0 0 0 2px var(--steel-t2)}
+.pe-ta{position:relative;display:block;width:100%;height:74px;resize:none;border:0;outline:0;background:transparent;color:transparent;caret-color:var(--ink);overflow:auto;scrollbar-width:none}
+.pe-ta::-webkit-scrollbar{display:none}
+.pe-ta::placeholder{color:var(--gr3)}
+.pe-ta:focus{box-shadow:none}
+.cmp-bar{display:flex;align-items:center;gap:10px;padding:6px 8px 8px 14px}
+.imp-sw{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--gr1)}
+.imp-sw span{display:inline-flex;align-items:center;gap:5px}
+.btn-imp{position:relative;overflow:hidden;height:30px;border-radius:9px;padding:0 11px;background:var(--wash);font-size:12px;font-weight:650;display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
+.btn-imp:hover{background:var(--wash2)}
+.btn-imp .prog{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--steel);transform:scaleX(0);transform-origin:left}
+.btn-imp.busy{color:var(--steel)}
+.btn-imp.busy .prog{animation:fill 1.5s var(--ease) forwards}
+.btn-imp.busy .i{animation:spin 1.2s linear infinite}
+.at-hint{font-size:11px;color:var(--gr3)}
+.at-hint b{font-family:var(--mono);font-weight:500;color:var(--steel);background:var(--steel-t);padding:1px 5px;border-radius:5px}
+.cc{font-size:10.5px;color:var(--gr3)}
+.btn-go{height:40px;padding:0 16px 0 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:9px;white-space:nowrap;box-shadow:0 12px 22px -12px rgba(11,11,12,.8),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .3s var(--ease)}
+.btn-go:hover{transform:translateY(-1px)}
+.btn-go:active{transform:scale(.97)}
+.btn-go .kbd{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.45);font-weight:500}
+.impbox{background:var(--wash);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.imp-h{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink2);width:100%}
+.imp-h>.i:first-child{color:var(--steel)}
+.imp-h .prev{flex:1;min-width:0;font-family:var(--mono);font-size:10.5px;color:var(--gr3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.imp-h .chev{transition:transform .35s var(--ease);color:var(--gr3)}
+.impbox.open .imp-h .chev{transform:rotate(180deg)}
+.impbox.open .imp-h .prev{opacity:0}
+.stale{display:none;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--steel);background:#fff;padding:2px 8px 2px 6px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--steel-t2);white-space:nowrap}
+.impbox.stale .stale{display:inline-flex;animation:fadeIn .3s var(--ease)}
+.imp-b{display:none;padding:0 6px 6px}
+.impbox.open .imp-b{display:block;animation:paneIn .35s var(--ease)}
+.imp-b textarea{width:100%;height:112px;border:0;outline:0;resize:none;background:#fff;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:11px;line-height:1.62;color:var(--ink2)}
+.cmp-line{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px}
+.cmp-line .cl-inp{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13.5px;height:40px}
+.cmp-line .cl-inp::placeholder{color:var(--gr3)}
+.cmp-line .cl-sum{font-size:10.5px;color:var(--gr3);white-space:nowrap}
+
+/* ---------- Art (CSS media thumbnails) ---------- */
+.art{position:relative;overflow:hidden;background:#E9EBEE;isolation:isolate;width:100%;height:100%}
+.art i{position:absolute;display:block}
+.art::after{content:"";position:absolute;inset:0;background-image:var(--noise);background-size:140px;opacity:.13;pointer-events:none;mix-blend-mode:multiply;z-index:5}
+.art-portrait{background:radial-gradient(90% 70% at 50% 18%,#F5F6F7 0%,#DDE0E3 55%,#C6CACF 100%)}
+.art-portrait .a-hair{left:33%;width:34%;top:17%;height:50%;border-radius:48% 48% 40% 40%/42% 42% 58% 58%;background:linear-gradient(165deg,#3C3F45 0%,#141518 72%)}
+.art-portrait .a-face{left:36.5%;width:27%;top:20%;height:33%;border-radius:50% 50% 46% 46%/52% 52% 48% 48%;background:radial-gradient(80% 70% at 42% 36%,#E6E8EB 0%,#C4C8CD 85%)}
+.art-portrait .a-fringe{left:35.5%;width:29%;top:17.5%;height:13%;border-radius:55% 55% 30% 40%/70% 70% 30% 30%;background:linear-gradient(170deg,#3C3F45,#17181B);transform:rotate(-4deg)}
+.art-portrait .a-neck{left:44.5%;width:11%;top:51%;height:15%;background:linear-gradient(180deg,#B3B7BC,#C9CDD1);border-radius:0 0 40% 40%}
+.art-portrait .a-body{left:13%;right:13%;top:62%;bottom:-8%;border-radius:46% 46% 0 0/38% 38% 0 0;background:linear-gradient(180deg,#2E3136 0%,#111214 100%)}
+.art-dress{background:linear-gradient(180deg,#F6F7F8 0%,#E2E5E8 100%)}
+.art-dress .a-hook{left:45%;width:10%;top:5%;height:8%;border:1.4px solid #9DA1A7;border-bottom:0;border-radius:50% 50% 0 0}
+.art-dress .a-dress,.art-satin .a-dress{left:20%;right:20%;top:12%;bottom:7%;clip-path:polygon(33% 0,39% 0,42% 18%,58% 18%,61% 0,67% 0,71% 30%,62% 44%,100% 100%,0 100%,38% 44%,29% 30%);background:linear-gradient(100deg,#0B0C0E 0%,#2D3137 26%,#0E0F11 42%,#3D4148 58%,#131417 76%,#282B31 100%)}
+.art-satin{background:radial-gradient(70% 60% at 50% 30%,#3E5C76 0%,#1F2C3B 60%,#101721 100%)}
+.art-satin .a-dress{background:linear-gradient(100deg,#070A0E 0%,#33495F 28%,#0A0F15 44%,#5C7A96 60%,#0E141C 78%,#2A3B4D 100%)}
+.art-necklace{background:radial-gradient(80% 70% at 50% 35%,#FFFFFF 0%,#EEF0F2 70%,#E0E3E7 100%)}
+.art-necklace .a-chain{left:23%;right:23%;top:6%;height:56%;border:1.3px solid #8E949C;border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%}
+.art-necklace .a-pend{left:50%;top:60%;width:11%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0%,#D4D8DD 40%,#7E848C 100%);box-shadow:0 3px 6px rgba(14,16,20,.22)}
+.art-heel{background:linear-gradient(160deg,#F7F8F9 0%,#E1E4E8 100%)}
+.art-heel .a-heel{left:9%;right:7%;top:28%;bottom:24%;clip-path:polygon(3% 86%,9% 74%,29% 66%,49% 56%,65% 36%,79% 18%,91% 13%,98% 21%,94% 33%,90% 36%,88% 100%,84% 100%,82% 45%,70% 58%,52% 76%,30% 88%,9% 93%);background:linear-gradient(170deg,#4B4F56 0%,#16171A 45%,#0A0B0C 100%)}
+.art-heel .a-shadow{left:10%;right:8%;bottom:19%;height:7%;border-radius:50%;background:radial-gradient(ellipse,rgba(14,16,20,.28),transparent 70%)}
+.art-studio{background:linear-gradient(180deg,#F8F9FA 0%,#ECEEF0 52%,#D8DBDF 100%)}
+.art-studio .a-glow{left:12%;right:12%;top:-25%;height:75%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.95),rgba(255,255,255,0) 70%)}
+.art-studio .a-floor{left:-25%;right:-25%;top:60%;height:80%;border-radius:50% 50% 0 0/26% 26% 0 0;background:linear-gradient(180deg,#E9EBEE,#D1D4D8)}
+.art-runway{background:linear-gradient(180deg,#30333A 0%,#17181C 55%,#0B0C0D 100%)}
+.art-runway .a-spot{left:8%;right:8%;top:-30%;height:110%;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.28),rgba(255,255,255,0) 65%)}
+.art-runway .a-run{left:0;right:0;bottom:0;height:40%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.2))}
+.art-runway .a-fig{left:46.5%;width:7%;top:32%;height:40%;border-radius:40% 40% 18% 18%/14% 14% 8% 8%;background:linear-gradient(180deg,#E4E6E9,#8E939A)}
+.art-runway .a-fig::before{content:"";position:absolute;left:15%;right:15%;top:-20%;height:17%;border-radius:50%;background:#D9DCE0}
+.art-city,.art-rooftop,.art-street{background:linear-gradient(180deg,#111925 0%,#22324A 58%,#3E5C76 100%)}
+.art .a-moon{right:15%;top:12%;width:8%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 40%,#FFFFFF,#C9D3DE 70%);box-shadow:0 0 16px 4px rgba(201,211,222,.25)}
+.art .a-sky,.art .a-win{left:0;right:0;bottom:0;height:52%;clip-path:polygon(0 70%,6% 70%,6% 52%,11% 52%,11% 64%,16% 64%,16% 40%,19% 40%,19% 30%,21% 30%,21% 40%,25% 40%,25% 58%,31% 58%,31% 46%,34% 46%,36% 34%,38% 34%,38% 22%,38.6% 6%,39.2% 22%,39.2% 34%,44% 34%,46% 27%,50% 24%,54% 27%,56% 34%,60.8% 34%,60.8% 22%,61.4% 6%,62% 22%,62% 34%,64% 34%,66% 46%,72% 46%,72% 56%,78% 56%,78% 36%,80% 36%,81% 18%,82% 36%,84% 36%,84% 60%,90% 60%,90% 50%,95% 50%,95% 66%,100% 66%,100% 100%,0 100%)}
+.art .a-sky{background:#080B11}
+.art .a-win{background:radial-gradient(circle,rgba(226,233,241,.8) 0 .7px,transparent 1.2px) 0 0/7px 8px;opacity:.5}
+.art .a-silh{left:57%;width:27%;bottom:-2%;height:58%;background:#05070A;border-radius:48% 48% 0 0/20% 20% 0 0;z-index:3}
+.art .a-silh::before{content:"";position:absolute;left:31%;width:38%;top:-26%;height:32%;border-radius:50%;background:#05070A}
+.art .a-silh::after{content:"";position:absolute;left:-16%;top:-22%;width:52%;height:20%;border-radius:70% 0 70% 0;background:#05070A;transform:rotate(-14deg)}
+.art-street .a-wet{left:0;right:0;bottom:0;height:24%;background:linear-gradient(180deg,#0B1018,#1A2636);z-index:2}
+.art-street .a-wet::before{content:"";position:absolute;left:20%;width:8%;top:0;bottom:0;background:linear-gradient(180deg,rgba(140,170,200,.45),transparent);filter:blur(2px)}
+.art-street .a-wet::after{content:"";position:absolute;left:66%;width:5%;top:0;bottom:10%;background:linear-gradient(180deg,rgba(226,233,241,.4),transparent);filter:blur(2px)}
+.art-stair{background:linear-gradient(160deg,#2B2F36 0%,#14161A 70%)}
+.art-stair .a-steps{left:-10%;right:-10%;top:30%;bottom:-20%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.07) 0 2px,transparent 2px 14px);transform:skewY(-18deg)}
+.art-stair .a-lamp{left:58%;width:3%;top:0;height:30%;background:linear-gradient(180deg,#E8EEF4,rgba(232,238,244,.2));box-shadow:0 0 22px 8px rgba(200,214,228,.22)}
+.art-stair .a-person{left:38%;width:11%;top:36%;height:50%;background:#07080A;border-radius:45% 45% 10% 10%/18% 18% 6% 6%}
+.art-stair .a-person::before{content:"";position:absolute;left:22%;right:22%;top:-18%;height:18%;border-radius:50%;background:#07080A}
+.art-wave{background:linear-gradient(180deg,#F7F8F9,#ECEEF0)}
+.art-wave .a-wave{position:absolute;left:10%;top:30%;width:80%;height:40%;fill:#4A4D53}
+.art-tryon{background:radial-gradient(90% 60% at 50% 10%,#FFFFFF 0%,#EEF0F2 60%,#E2E5E8 100%)}
+.art-tryon .fig{position:absolute;left:50%;bottom:5%;height:88%;width:auto;transform:translateX(-50%)}
+.art-ico{background:linear-gradient(160deg,#F5F6F7,#E3E6E9);display:grid;place-items:center;color:var(--gr2)}
+.art.alt{filter:saturate(.6) brightness(1.08) hue-rotate(-12deg)}
+
+/* ---------- Görsel ---------- */
+.rgroup-h{display:flex;align-items:baseline;gap:8px;margin-bottom:9px;font-size:12px;font-weight:700}
+.rgroup-h .mono{font-size:10.5px;color:var(--gr3);font-weight:500}
+.rgroup-h .hint{margin:0 0 0 auto}
+.rslots{display:flex;gap:8px;flex-wrap:wrap}
+.rcell{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px}
+.rcell.wide{width:98px}
+.rslot{position:relative;width:64px;height:64px;border-radius:12px;background:var(--wash);display:grid;place-items:center;color:var(--gr4);overflow:hidden;cursor:pointer}
+.rslot.wide{width:98px;height:56px}
+.rslot:not(.filled):hover{color:var(--gr2)}
+.rslot.filled{box-shadow:var(--sh-raise)}
+.rslot>.art{position:absolute;inset:0}
+.rslot::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--steel);background:var(--steel-t);opacity:0;transition:opacity .2s var(--ease);z-index:7}
+.over::before{opacity:1!important}
+.rx{position:absolute;top:4px;right:4px;z-index:8;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;color:var(--ink);opacity:0;transition:opacity .2s var(--ease)}
+.rslot:hover .rx{opacity:1}
+.rlab{font-size:10px;color:var(--gr2);font-family:var(--mono);white-space:nowrap}
+.edtag{font-size:9px;font-weight:700;color:var(--steel);background:var(--steel-t);padding:1px 6px;border-radius:10px;margin-top:-2px}
+.g-tray{padding:14px 16px 16px;border-radius:16px;background:linear-gradient(180deg,#FAFAFA,#F6F7F8);box-shadow:inset 0 0 0 1px var(--hair);margin-bottom:16px}
+.pane[data-pane="gorsel"].t2i .g-tray{display:none}
+.gstage{display:flex;flex-direction:column}.g-tray{flex:none}
+.g-prev{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:22px;align-items:stretch;min-height:190px}
+.g-info .kv{margin-top:2px}
+.g-frame{position:relative;aspect-ratio:3/4;height:100%;max-height:520px;min-height:0;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--hair),0 24px 48px -28px rgba(14,16,20,.45)}
+.g-frame .art{position:absolute;inset:0}
+.g-info{display:flex;flex-direction:column;gap:14px;padding:4px 0;min-width:0}
+.g-info h3{font-size:15px;font-weight:750;letter-spacing:-.02em;margin-top:6px}
+.g-info p{font-size:12px;color:var(--gr2);line-height:1.5}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:11.5px}
+.kv span{color:var(--gr3)} .kv b{font-family:var(--mono);font-weight:500;font-size:11px}
+.g-acts{display:flex;gap:8px;flex-wrap:wrap}
+.variants{display:flex;gap:8px;margin-top:auto}
+.variants button{width:54px;height:72px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--hair);position:relative;transition:transform .3s var(--ease)}
+.variants button:hover{transform:translateY(-2px)}
+.variants button.on{box-shadow:0 0 0 1.5px var(--ink)}
+.variants .art{position:absolute;inset:0}
+
+/* ---------- Video ---------- */
+.vmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.vmode{position:relative;text-align:left;padding:11px 13px 10px;border-radius:16px;background:var(--wash);display:flex;flex-direction:column;gap:5px;min-width:0;transition:transform .3s var(--ease)}
+.vmode:hover{transform:translateY(-1px)}
+.vm-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.vm-ic{width:32px;height:32px;border-radius:10px;background:#fff;display:grid;place-items:center;color:var(--gr1);box-shadow:0 1px 2px rgba(14,16,20,.06)}
+.vmode b{font-size:13.5px;font-weight:750;letter-spacing:-.015em}
+.vmode p{font-size:11px;color:var(--gr3);line-height:1.4}
+.vmode.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink),0 12px 24px -18px rgba(14,16,20,.4)}
+.vmode.on .vm-ic{background:var(--ink);color:#fff}
+.vpanel{display:none}
+.vpanel.on{display:block;animation:paneIn .4s var(--ease)}
+.vrow{display:flex;gap:28px;flex-wrap:wrap;margin-top:12px}
+.xt{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--gr2);margin-top:1px;white-space:nowrap}
+.xt:hover{color:var(--ink)}
+.cbox{width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1.25px var(--gr4);display:grid;place-items:center;color:#fff}
+.cbox .i{opacity:0}
+.on>.cbox,.cbox.on{background:var(--ink);box-shadow:none}
+.on>.cbox .i,.cbox.on .i{opacity:1}
+.xt.on{color:var(--ink)}
+.fl-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.fl-slot{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:var(--wash);display:grid;place-items:center;color:var(--gr3);cursor:pointer;transition:opacity .3s var(--ease)}
+.fl-slot.filled{box-shadow:var(--sh-raise)}
+.fl-slot>.art{position:absolute;inset:0}
+.fl-slot .fl-lab{position:absolute;left:10px;top:10px;z-index:8;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.92);padding:3px 8px;border-radius:7px;color:var(--ink)}
+.fl-slot .fl-empty{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.fl-slot.off{opacity:.35}
+.fl-slot::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--steel);background:var(--steel-t);opacity:0;transition:opacity .2s;z-index:7}
+.fl-slot:hover .rx{opacity:1}
+.t-empty{margin-top:4px;border-radius:18px;background:linear-gradient(180deg,#FAFAFA,#F4F5F6);padding:30px 28px;display:flex;gap:18px;align-items:flex-start}
+.t-empty .bigic{width:46px;height:46px;border-radius:14px;background:#fff;display:grid;place-items:center;box-shadow:var(--sh-raise);flex:none}
+.t-empty h4{font-size:14px;font-weight:750;letter-spacing:-.015em}
+.t-empty p{font-size:12px;color:var(--gr2);margin-top:4px;max-width:440px;line-height:1.55}
+.vchip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:10px;background:var(--wash);font-family:var(--mono);font-size:11px;color:var(--gr1);white-space:nowrap}
+
+/* ---------- Giydirme ---------- */
+.tryon-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex:none}
+.tryon-top .t{font-size:12px;font-weight:750}
+.tryon-top .mono{font-size:10.5px;color:var(--gr3)}
+.linkbtn{font-size:11.5px;font-weight:650;color:var(--gr2);display:inline-flex;align-items:center;gap:5px}
+.linkbtn:hover{color:var(--ink)}
+.stage.tstage{display:flex;flex-direction:column}
+.tryon{flex:1;display:grid;grid-template-columns:minmax(140px,186px) minmax(240px,1fr) minmax(140px,186px);gap:14px;min-height:420px}
+.slots{display:flex;flex-direction:column;gap:8px;min-height:0}
+.slot{position:relative;flex:1 1 0;min-height:60px;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:14px;background:var(--wash);text-align:left;cursor:pointer;transition:transform .35s var(--ease)}
+.slot:hover{transform:translateY(-1px)}
+.slot::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--steel);background:var(--steel-t);opacity:0;transition:opacity .2s var(--ease);z-index:3;pointer-events:none}
+.s-ic{width:38px;height:38px;border-radius:11px;background:#fff;display:grid;place-items:center;color:var(--gr2);flex:none;box-shadow:0 1px 2px rgba(14,16,20,.06)}
+.s-tx{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.s-lb{font-size:12px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:5px;line-height:1.2}
+.s-hint{font-size:10.5px;color:var(--gr3);margin-top:2px;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.filled{background:#fff;box-shadow:0 0 0 1px var(--hair),0 10px 22px -16px rgba(14,16,20,.35)}
+.s-th{width:46px;align-self:stretch;border-radius:9px;overflow:hidden;flex:none;position:relative;box-shadow:0 0 0 1px var(--hair)}
+.s-th .art{position:absolute;inset:0}
+.slot.filled .s-lb{font-size:10px;color:var(--gr3);font-weight:650}
+.s-fn{font-family:var(--mono);font-size:10.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:2px 0 5px}
+.srctag{font-size:9.5px;font-weight:700;letter-spacing:.01em;padding:2px 7px;border-radius:20px;background:var(--wash);color:var(--gr1);white-space:nowrap}
+.srctag:hover{background:var(--wash2)}
+.srctag.worn{background:var(--steel-t);color:var(--steel)}
+.sx{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:var(--gr2);background:var(--wash);z-index:4}
+.sx:hover{color:var(--ink);background:var(--wash2)}
+.model{position:relative;border-radius:22px;overflow:hidden;min-height:0;background:radial-gradient(110% 60% at 50% 0%,#FFFFFF 0%,rgba(255,255,255,0) 62%),linear-gradient(180deg,#F8F9FA 0%,#EFF1F3 58%,#E3E6E9 100%);box-shadow:inset 0 0 0 1px var(--hair)}
+.model::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-30%;height:62%;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.85),rgba(255,255,255,0) 65%)}
+.model::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--steel);background:var(--steel-t);opacity:0;transition:opacity .2s var(--ease);z-index:9;pointer-events:none}
+.plinth{position:absolute;left:50%;bottom:24px;width:min(64%,270px);height:32px;transform:translateX(-50%);z-index:1}
+.plinth::before{content:"";position:absolute;left:0;right:0;top:-13px;height:26px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#FFFFFF 0%,#FAFAFB 55%,#ECEEF0 100%);box-shadow:inset 0 -1px 0 rgba(11,11,12,.05);z-index:2}
+.plinth i{position:absolute;inset:0;border-radius:0 0 50% 50%/0 0 13px 13px;background:linear-gradient(90deg,#E4E7EA 0%,#FFFFFF 34%,#F6F7F8 62%,#DDE0E4 100%)}
+.plinth::after{content:"";position:absolute;left:2%;right:2%;bottom:-16px;height:22px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(14,16,20,.2),rgba(14,16,20,0) 70%);z-index:-1}
+.fig-wrap{position:absolute;left:50%;bottom:54px;height:calc(100% - 118px);transform:translateX(-50%);z-index:3}
+.fig-wrap svg{height:100%;width:auto;display:block;filter:drop-shadow(0 22px 20px rgba(14,16,20,.13))}
+.orbit{position:absolute;left:50%;bottom:30px;width:min(84%,340px);height:56px;transform:translateX(-50%);z-index:2;opacity:0;transition:opacity .45s var(--ease)}
+body.t-video .orbit{opacity:1}
+.m-top{position:absolute;left:16px;right:14px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;z-index:6}
+.m-name .mono{font-size:11.5px;color:var(--ink);margin-top:3px}
+.m-acts{display:flex;gap:6px}
+.glass{height:28px;padding:0 10px;border-radius:9px;background:rgba(255,255,255,.86);box-shadow:0 0 0 1px var(--hair),0 2px 6px rgba(14,16,20,.06);font-size:11.5px;font-weight:650;display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
+.glass:hover{background:#fff}
+.glass.sq{width:28px;padding:0;justify-content:center}
+.m-bot{position:absolute;left:16px;right:14px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;z-index:6;pointer-events:none}
+.keep{font-size:11px;color:var(--gr1);font-weight:600;margin-top:8px;display:flex;flex-direction:column;gap:1px}
+.m-bot{justify-content:center!important}
+.outpill{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:20px;background:var(--ink);color:#fff;font-size:11px;font-weight:650;white-space:nowrap;box-shadow:0 10px 20px -12px rgba(11,11,12,.7)}
+.outpill .mono{color:rgba(255,255,255,.6);font-size:10px}
+
+/* ---------- Film Ajanı ---------- */
+.tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:430px}
+.tpl{display:flex;gap:11px;align-items:center;text-align:left;padding:9px 14px 9px 10px;border-radius:14px;background:var(--wash);transition:transform .3s var(--ease)}
+.tpl:hover{transform:translateY(-1px)}
+.tpl .ti{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none;color:var(--gr1);box-shadow:0 1px 2px rgba(14,16,20,.06)}
+.tpl b{display:block;font-size:12.5px;font-weight:750;letter-spacing:-.01em}
+.tpl small{display:block;font-size:10.5px;color:var(--gr3);line-height:1.3;margin-top:1px}
+.tpl.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink),0 10px 22px -16px rgba(14,16,20,.45)}
+.tpl.on .ti{background:var(--ink);color:#fff}
+.prefix{border-radius:14px;background:var(--wash);margin-bottom:12px}
+.prefix .imp-h{padding:10px 12px}
+.prefix .imp-b textarea{height:84px}
+.pane[data-pane="film"].tpl-def .prefix,.pane[data-pane="film"].tpl-def .shotlist{display:none}
+.pane[data-pane="film"]:not(.tpl-def) .deflist{display:none}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:14px 10px 12px;border-radius:16px;background:linear-gradient(180deg,#FAFAFA,#F5F6F7);box-shadow:inset 0 0 0 1px var(--hair);margin-bottom:16px}
+.pst{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:0 4px;transition:opacity .35s var(--ease)}
+.pst::before{content:"";position:absolute;top:13px;left:calc(-50% + 18px);right:calc(50% + 18px);height:1px;background:var(--gr4)}
+.pst:first-child::before{display:none}
+.pst.skip{opacity:.36}
+.pst.skip::before{background:repeating-linear-gradient(90deg,var(--gr4) 0 3px,transparent 3px 6px)}
+.pnode{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:inset 0 0 0 1.25px var(--gr4);color:var(--gr3);font-family:var(--mono);font-size:10px;position:relative}
+.pst.ok .pnode{background:var(--ink);box-shadow:none;color:#fff}
+.pst.run .pnode{box-shadow:inset 0 0 0 1.5px var(--steel);color:var(--steel);background:#fff}
+.pst.run .pnode::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid transparent;border-top-color:var(--steel);animation:spin 1.1s linear infinite}
+.pst.hold .pnode{box-shadow:inset 0 0 0 1.5px var(--steel);color:var(--steel);background:var(--steel-t)}
+.pst.skip .pnode{box-shadow:inset 0 0 0 1.25px var(--gr4);background:transparent}
+.pname{font-size:11px;font-weight:700;line-height:1.2;letter-spacing:-.005em}
+.pstat{font-family:var(--mono);font-size:9.5px;color:var(--gr3)}
+.pst.run .pstat,.pst.hold .pstat{color:var(--steel)}
+.sec-h{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.sec-h h3{font-size:13px;font-weight:750;letter-spacing:-.015em}
+.sec-h .mono{font-size:10.5px;color:var(--gr3)}
+.sb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 150px;gap:10px;margin-bottom:18px}
+.sbf{position:relative;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--hair),0 10px 22px -18px rgba(14,16,20,.4)}
+.sbf .sbimg{position:relative;aspect-ratio:16/9}
+.sbf .sbimg .art{position:absolute;inset:0}
+.sbf .shotno{position:absolute;left:8px;top:8px;z-index:6;font-family:var(--mono);font-size:10px;font-weight:600;background:rgba(255,255,255,.94);color:var(--ink);padding:2px 7px;border-radius:6px}
+.sbf .shotdur{position:absolute;right:8px;top:8px;z-index:6;font-family:var(--mono);font-size:9.5px;background:rgba(11,11,12,.6);color:#fff;padding:2px 6px;border-radius:6px}
+.sbf .regen{position:absolute;inset:0;z-index:7;background:rgba(255,255,255,.5);opacity:0;pointer-events:none;transition:opacity .3s var(--ease);overflow:hidden}
+.sbf .regen::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);animation:sweep 1.1s var(--ease) infinite}
+.sbf.busy .regen{opacity:1}
+.sbf-b{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 10px;min-height:42px}
+.sbf-b .st-t{font-size:10.5px;font-weight:650;color:var(--gr2);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.sbf.approved .sbf-b .st-t{color:var(--ink)}
+.mini{height:26px;min-width:26px;padding:0 8px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;font-weight:700;color:var(--gr1);background:var(--wash)}
+.mini:hover{background:var(--wash2);color:var(--ink)}
+.mini.ink{background:var(--ink);color:#fff}
+.mini.sq{padding:0;width:26px}
+.sb.locked .sbf-act{display:none}
+.sb-all{border-radius:14px;background:var(--wash);padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.sb-all b{font-size:12px;font-weight:750}
+.sb-all p{font-size:10.5px;color:var(--gr3);line-height:1.4}
+.sb-all .big{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-.02em}
+.scene{border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--hair2);margin-bottom:12px;overflow:hidden;transition:opacity .35s var(--ease)}
+.scene-h{display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(180deg,#FBFBFB,#F7F8F9);border-bottom:1px solid var(--hair)}
+.scene-h .sn{font-family:var(--mono);font-size:10px;color:var(--gr3);letter-spacing:.06em;text-transform:uppercase}
+.scene-h h4{font-size:13px;font-weight:750;letter-spacing:-.015em}
+.scene-h .done-btn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;color:var(--gr2)}
+.scene-h .done-btn.on{color:var(--ink)}
+.scene.done .shot{opacity:.5}
+.cont{display:flex;flex-wrap:wrap;gap:5px;padding:9px 14px 0;align-items:center}
+.cont .kick{margin-right:4px}
+.cchip{font-size:10.5px;font-weight:600;color:var(--gr1);background:var(--wash);padding:2px 8px;border-radius:20px;white-space:nowrap}
+.shot{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;padding:12px 14px 13px;border-top:1px solid var(--hair);transition:opacity .35s var(--ease)}
+.cont+.shot{border-top:0}
+.shot-id{display:flex;flex-direction:column;align-items:center;gap:3px}
+.shot-id b{width:36px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:500}
+.shot-id span{font-family:var(--mono);font-size:9.5px;color:var(--gr3)}
+.sl{display:grid;grid-template-columns:78px minmax(0,1fr);gap:4px 10px;font-size:11.5px;line-height:1.45}
+.sl dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gr3);padding-top:2px}
+.sl dd{color:var(--ink2)}
+.cuts{display:flex;flex-wrap:wrap;gap:5px}
+.cut{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;padding:3px 8px 3px 4px;border-radius:8px;background:var(--wash);color:var(--gr1);white-space:nowrap}
+.cut b{font-family:var(--mono);font-size:9px;font-weight:600;background:#fff;color:var(--ink);padding:1px 5px;border-radius:5px;box-shadow:0 0 0 1px var(--hair)}
+.cut .mono{color:var(--gr3);font-size:10px}
+.shot-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:150px}
+.st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:20px;font-size:10.5px;font-weight:700;white-space:nowrap;position:relative;overflow:hidden}
+.st .i{flex:none}
+.st.wait{background:var(--wash);color:var(--gr3)}
+.st.prep,.st.frame{background:var(--steel-t);color:var(--steel)}
+.st.prep .i,.st.frame .i{animation:spin 1.4s linear infinite}
+.st.vid{background:var(--steel-t2);color:var(--steel)}
+.st.vid::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:sweep 1.8s var(--ease) infinite}
+.st.ok{background:var(--ink);color:#fff}
+.shot-bar{width:150px;height:3px;border-radius:3px;background:var(--steel-t2);overflow:hidden}
+.shot-bar i{display:block;height:100%;background:var(--steel);transform-origin:left;transition:transform .4s linear}
+.revise{display:flex;gap:8px;align-items:center;margin:4px 0 6px;padding:6px 6px 6px 12px;border-radius:14px;background:var(--wash)}
+.revise .inp{background:transparent;height:34px;padding:0}
+.revise .inp:focus{box-shadow:none}
+.revise .i{color:var(--steel)}
+.segrow{display:grid;grid-template-columns:30px 64px minmax(0,1fr) 92px auto;align-items:center;gap:14px;padding:11px 4px;border-top:1px solid var(--hair)}
+.segrow .art{border-radius:8px;height:38px}
+.segrow b{font-size:12.5px;font-weight:700}
+.segrow p{font-size:11px;color:var(--gr3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.film-cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px}
+.fc-main{min-width:0;padding-bottom:10px}
+.fc-acts{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:10px 10px 10px 0}
+.film-cmp .frefs{padding:0 14px}
+.film-cmp textarea{display:block;width:100%;height:48px;border:0;outline:0;resize:none;padding:4px 16px 2px;font-size:13.5px;line-height:1.55;background:transparent}
+.film-cmp .fc-top{display:flex;align-items:center;gap:10px;padding:11px 16px 0}
+.film-cmp .fc-top .mono{font-size:10px;color:var(--gr3)}
+.frefs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fref{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 9px 0 3px;border-radius:10px;background:var(--wash);position:relative}
+.fref .ft{width:26px;height:26px;border-radius:7px;overflow:hidden;position:relative;flex:none}
+.fref .ft .art{position:absolute;inset:0}
+.fref span{display:flex;flex-direction:column;line-height:1.1}
+.fref small{font-size:9px;color:var(--gr3);font-weight:650;letter-spacing:.02em}
+.fref em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink2);max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fref .fx{color:var(--gr3);margin-left:2px}
+.fref .fx:hover{color:var(--ink)}
+.fadd{width:32px;height:32px;border-radius:10px;background:var(--wash);display:grid;place-items:center;color:var(--gr2)}
+.fadd:hover{color:var(--ink);background:var(--wash2)}
+
+/* ---------- Projeler ---------- */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;padding-top:4px}
+.pcard{border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--hair2);overflow:hidden;text-align:left;transition:transform .4s var(--ease);display:block;width:100%}
+.pcard:hover{transform:translateY(-3px)}
+.pcov{position:relative;aspect-ratio:16/10;background:linear-gradient(180deg,#F7F8F9,#EEF0F2);overflow:hidden}
+.pcov .fr{position:absolute;width:38%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--hair),0 14px 26px -16px rgba(14,16,20,.5);top:16%}
+.pcov .fr .art{position:absolute;inset:0}
+.pcov .fr:nth-child(1){left:12%;transform:rotate(-5deg)}
+.pcov .fr:nth-child(2){left:31%;z-index:2;top:12%}
+.pcov .fr:nth-child(3){left:50%;transform:rotate(5deg)}
+.pbody{padding:14px 16px 16px}
+.pbody h4{font-size:14px;font-weight:750;letter-spacing:-.02em;margin-top:5px}
+.pbody p{font-family:var(--mono);font-size:10.5px;color:var(--gr3);margin-top:4px}
+.pnew{border-radius:18px;background:var(--wash);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:250px;color:var(--gr2);font-weight:700;font-size:13px;transition:transform .4s var(--ease)}
+.pnew:hover{transform:translateY(-3px);color:var(--ink)}
+.pnew .pi{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--sh-raise)}
+
+/* ---------- Results strip ---------- */
+.strip{padding:12px 0 12px;min-width:0}
+.strip-h{display:flex;align-items:center;gap:10px;padding:0 14px 10px 18px}
+.strip-h .h-title{font-size:13.5px}
+.runpill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--steel);background:var(--steel-t);padding:3px 9px;border-radius:20px}
+.runpill .dot{width:6px;height:6px}
+.strip-h .seg{width:210px}
+.strip.collapsed .track{display:none}
+.strip.collapsed .strip-h{padding-bottom:0}
+.colbtn .i{transition:transform .4s var(--ease)}
+.strip.collapsed .colbtn .i{transform:rotate(180deg)}
+.track{display:flex;gap:10px;overflow-x:auto;padding:2px 18px 2px;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.job{flex:none;width:322px;display:flex;gap:12px;padding:8px;border-radius:15px;background:var(--wash);position:relative;animation:jobIn .5s var(--ease)}
+.job.running{background:#fff;box-shadow:inset 0 0 0 1px var(--steel-t2),0 10px 24px -18px rgba(62,92,118,.6)}
+.job.out{opacity:0;transform:scale(.96);transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.job-th{width:72px;height:94px;border-radius:10px;overflow:hidden;position:relative;flex:none;box-shadow:0 0 0 1px var(--hair)}
+.job-th .art{position:absolute;inset:0}
+.jt-play{position:absolute;left:6px;bottom:6px;z-index:6;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:var(--ink)}
+.jt-play .i{fill:currentColor;stroke:none}
+.job-bd{flex:1;min-width:0;display:flex;flex-direction:column}
+.job-top{display:flex;align-items:center;gap:6px}
+.job-when{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--gr3)}
+.job-pr{font-size:11.5px;line-height:1.35;color:var(--ink2);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job-pr.one{-webkit-line-clamp:1}
+.job-mt{font-family:var(--mono);font-size:9.5px;color:var(--gr3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job-act{display:flex;gap:2px;margin-top:auto;align-items:center}
+.jb{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;color:var(--gr2)}
+.jb:hover{background:#fff;color:var(--ink)}
+.jb.del:hover{color:var(--ink)}
+.jb-txt{height:25px;padding:0 8px;border-radius:8px;background:#fff;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;box-shadow:0 0 0 1px var(--hair);white-space:nowrap;margin-right:auto}
+.jb-txt:hover{box-shadow:0 0 0 1px var(--ink)}
+.job-stage{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;margin-top:auto}
+.job-stage b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job-stage span{font-family:var(--mono);font-size:9.5px;color:var(--steel);white-space:nowrap}
+.bar{height:3px;border-radius:3px;background:var(--steel-t2);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--steel);transform-origin:left;transform:scaleX(0);transition:transform .45s linear}
+.steps{display:flex;gap:3px;margin-top:5px}
+.steps i{flex:1;height:2px;border-radius:2px;background:var(--wash2)}
+.steps i.d{background:var(--ink)}
+.steps i.c{background:var(--steel)}
+
+/* ---------- Settings dialog ---------- */
+.scrim{position:fixed;inset:0;background:rgba(236,237,239,.6);backdrop-filter:blur(12px) saturate(1.1);-webkit-backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .35s var(--ease);z-index:100;display:grid;place-items:center;padding:24px}
+.scrim.open{opacity:1;pointer-events:auto}
+.dlg{position:relative;width:min(900px,100%);height:min(690px,calc(100vh - 48px));background:#fff;border-radius:24px;box-shadow:0 0 0 1px rgba(11,11,12,.05),0 50px 110px -30px rgba(14,16,20,.38);display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;transform:translateY(14px) scale(.985);transition:transform .5s var(--ease)}
+.scrim.open .dlg{transform:none}
+.dlg-nav{grid-row:span 2;background:linear-gradient(180deg,#FAFAFA,#F6F7F8);padding:22px 12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--hair)}
+.dlg-nav .h-title{font-size:17px;padding:0 10px 4px}
+.dlg-nav .insp-sub{padding:0 10px 16px}
+.dn{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:10px;font-size:12.5px;font-weight:650;color:var(--gr2);text-align:left}
+.dn:hover{color:var(--ink)}
+.dn.on{background:#fff;color:var(--ink);box-shadow:var(--sh-raise)}
+.dlg-nav .foot{margin-top:auto;padding:10px;font-family:var(--mono);font-size:10px;color:var(--gr3);line-height:1.6}
+.dlg-body{overflow:auto;padding:8px 30px 30px;position:relative}
+.dlg-x{position:absolute;top:14px;right:14px;z-index:3}
+.ssec{padding-top:24px}
+.ssec+.ssec{margin-top:10px;border-top:1px solid var(--hair)}
+.ssec h3{font-size:15px;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.ssec>p{font-size:12px;color:var(--gr3);margin-top:3px;margin-bottom:16px}
+.provs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.prov{text-align:left;padding:12px 13px;border-radius:14px;background:var(--wash);display:flex;flex-direction:column;gap:6px;position:relative}
+.prov .pr-ic{width:30px;height:30px;border-radius:9px;background:#fff;display:grid;place-items:center;color:var(--gr1);box-shadow:0 1px 2px rgba(14,16,20,.06)}
+.prov b{font-size:12.5px;font-weight:750}
+.prov small{font-size:10.5px;color:var(--gr3);line-height:1.35}
+.prov .rad{position:absolute;top:12px;right:12px;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.25px var(--gr4)}
+.prov.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.prov.on .rad{box-shadow:inset 0 0 0 5px var(--ink)}
+.prov.on .pr-ic{background:var(--ink);color:#fff}
+.ppanel{display:none;margin-top:12px;padding:16px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair2)}
+.ppanel.on{display:block;animation:paneIn .35s var(--ease)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.fgrid .full{grid-column:span 2}
+.flab{font-size:11.5px;font-weight:700;color:var(--gr1);margin-bottom:7px;display:flex;justify-content:space-between}
+.flab .val{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.rowc{display:flex;gap:6px}
+.verify{display:flex;align-items:center;gap:10px;margin-top:14px}
+.vstat{font-size:11.5px;color:var(--gr3);display:inline-flex;align-items:center;gap:6px}
+.vstat.ok{color:var(--steel)}
+.note{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:650;color:var(--steel);background:var(--steel-t);padding:6px 11px;border-radius:20px;margin-top:14px}
+.shared{margin-top:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.lgroup{border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair2);padding:6px 16px 10px;margin-bottom:12px}
+.lg-h{display:flex;align-items:center;gap:8px;padding:10px 0 6px}
+.lg-h b{font-size:13px;font-weight:750}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 180px 44px;gap:16px;align-items:center;padding:9px 0;border-top:1px solid var(--hair)}
+.lrow .ln b{font-size:12.5px;font-weight:700;display:block}
+.lrow .ln span{font-family:var(--mono);font-size:10px;color:var(--gr3)}
+.lrow .lv{font-family:var(--mono);font-size:11.5px;text-align:right}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 0;border-top:1px solid var(--hair)}
+.srow:first-of-type{border-top:0}
+.srow .lbl{font-size:12.5px;font-weight:650}
+.srow .sub{font-size:11px;color:var(--gr3);margin-top:1px}
+.path{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:10px;background:var(--wash);font-family:var(--mono);font-size:11.5px}
+.dlg-f{display:flex;align-items:center;gap:10px;padding:14px 22px 16px 30px;border-top:1px solid var(--hair)}
+.dlg-f .faint{font-size:11px}
+.a-link{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--steel)}
+.a-link:hover{text-decoration:underline;text-underline-offset:3px}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);opacity:0;background:var(--ink);color:#fff;padding:10px 16px 10px 12px;border-radius:12px;font-size:12.5px;font-weight:650;box-shadow:0 18px 40px -16px rgba(11,11,12,.6);transition:opacity .3s var(--ease),transform .45s var(--ease);z-index:200;display:flex;gap:8px;align-items:center;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast .i{color:#B9C9D8}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1320px){
+  .work{grid-template-columns:minmax(0,1fr) 304px}
+  .lib{width:252px}
+  .tpls{min-width:380px}
+}
+@media (max-width:1180px){
+  .app{grid-template-columns:76px minmax(0,1fr)}
+  .rbtn,.rail-ind{width:62px}
+  .lib{position:fixed;left:80px;top:12px;bottom:12px;z-index:60;box-shadow:var(--sh-pop);opacity:0;transform:translateX(-16px);pointer-events:none;transition:opacity .3s var(--ease),transform .45s var(--ease)}
+  body.lib-flip .lib{opacity:1;transform:none;pointer-events:auto}
+  .work{grid-template-columns:minmax(0,1fr) 288px}
+  .tryon{grid-template-columns:minmax(124px,150px) minmax(200px,1fr) minmax(124px,150px);gap:10px}
+  .s-th{width:38px}
+  .seg.hero{min-width:260px}
+  .seg.hero button{padding:0 10px}
+  .pills .pill-gpu{display:none}
+  .sb{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sb-all{grid-column:span 3;flex-direction:row;align-items:center}
+  .cv-h{flex-wrap:wrap}
+  .tpls{min-width:0;flex:1}
+  .shot{grid-template-columns:40px minmax(0,1fr)}
+  .shot-r{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}
+}
+@media (min-width:1181px){
+  body.lib-flip .lib{display:none}
+}
+@media (max-width:767px){
+  body{overflow:auto}
+  .app{display:flex;flex-direction:column;height:auto;padding:0 10px 10px}
+  .rail{flex-direction:row;position:sticky;top:0;z-index:70;background:rgba(245,245,243,.92);backdrop-filter:blur(12px);overflow-x:auto;padding:8px 0;gap:6px}
+  .mark{margin:0 6px 0 0;flex:none}
+  .rtabs{flex-direction:row}
+  .rail-ind,.rsep,.rail .grow,.lib-toggle{display:none}
+  .rbtn{width:64px;flex:none}
+  .rbtn.on{background:#fff;box-shadow:var(--sh-raise)}
+  .lib{position:static;opacity:1;transform:none;pointer-events:auto;width:auto;margin:0 0 10px;max-height:520px;box-shadow:var(--sh-panel)}
+  .main{display:block}
+  .topbar{flex-wrap:wrap;padding:8px 0 12px}
+  .pills{margin-left:0;flex-wrap:wrap}
+  .work,.ccol{display:flex;flex-direction:column}
+  .canvas,.pane{height:auto}
+  .stage{overflow:visible}
+  .tryon{grid-template-columns:1fr 1fr}
+  .tryon .model{grid-column:span 2;order:-1;height:440px}
+  .g-prev{grid-template-columns:1fr;height:auto}
+  .g-frame{height:auto;width:100%}
+  .vmodes{grid-template-columns:1fr}
+  .tpls{grid-template-columns:1fr}
+  .pipe{grid-template-columns:repeat(3,1fr);row-gap:14px}
+  .pst::before{display:none}
+  .sb{grid-template-columns:1fr 1fr}
+  .sb-all{grid-column:span 2}
+  .insp{max-height:none}
+  .ib{overflow:visible}
+  .dlg{grid-template-columns:1fr;height:calc(100vh - 24px)}
+  .dlg-nav{display:none}
+  .provs,.shared,.fgrid{grid-template-columns:1fr}
+  .fgrid .full{grid-column:auto}
+  .lrow{grid-template-columns:1fr 120px 40px}
+  .app>*,.lib,.main,.work,.ccol,.canvas,.insp,.strip,.pane,.stage{min-width:0;max-width:100%}
+  .seg.hero,.tpls{min-width:0;width:100%}
+  .cv-h{flex-wrap:wrap}
+  .cmp-bar{flex-wrap:wrap}
+  .film-cmp{grid-template-columns:1fr}
+  .fc-acts{flex-direction:row;padding:0 10px 10px}
+  .lib-grid{max-height:380px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .folder,.lib-empty{grid-column:span 3}
+  .g-frame{max-height:none}
+}
+</style>
+</head>
+<body data-tab="giydirme">
+
+<!-- Shared SVG gradients (kept outside hidden panes so every figure can reference them) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDD1D5"/><stop offset="1" stop-color="#AEB3B9"/></linearGradient>
+    <linearGradient id="gSkinSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A3A8AE"/><stop offset=".5" stop-color="#C8CCD0"/><stop offset="1" stop-color="#9EA3A9"/></linearGradient>
+    <linearGradient id="gHair" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#3A3D43"/><stop offset="1" stop-color="#0F1012"/></linearGradient>
+    <linearGradient id="gSatin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0C0D0F"/><stop offset=".26" stop-color="#2F3339"/><stop offset=".42" stop-color="#0E0F11"/><stop offset=".58" stop-color="#40444B"/><stop offset=".76" stop-color="#121316"/><stop offset="1" stop-color="#26292E"/></linearGradient>
+    <linearGradient id="gBase" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CCD0"/><stop offset=".45" stop-color="#E6E8EA"/><stop offset="1" stop-color="#C2C5CA"/></linearGradient>
+    <linearGradient id="gShoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34373C"/><stop offset="1" stop-color="#08090A"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- Navigation rail -->
+  <nav class="rail" aria-label="Ana gezinme">
+    <div class="mark" title="H3 Studio">H3</div>
+    <button class="rbtn lib-toggle" id="libToggle" title="Kütüphaneyi aç/kapat"><i data-ic="library" data-s="20"></i>Kütüphane</button>
+    <div class="rsep"></div>
+    <div class="rtabs" id="rtabs">
+      <span class="rail-ind" id="railInd"></span>
+      <button class="rbtn" data-tab="gorsel"><i data-ic="image" data-s="20"></i>Görsel</button>
+      <button class="rbtn" data-tab="video"><i data-ic="video" data-s="20"></i>Video</button>
+      <button class="rbtn" data-tab="giydirme"><i data-ic="hanger" data-s="20"></i>Giydirme<span class="dotnew"></span></button>
+      <button class="rbtn" data-tab="film"><i data-ic="frames" data-s="20"></i>Film Ajanı<span class="dotnew"></span></button>
+      <button class="rbtn" data-tab="projeler"><i data-ic="grid" data-s="20"></i>Projeler</button>
+    </div>
+    <div class="grow"></div>
+    <button class="rbtn" id="openSettings" title="Ayarlar"><i data-ic="sliders" data-s="20"></i>Ayarlar</button>
+  </nav>
+
+  <!-- Library drawer -->
+  <aside class="lib panel" aria-label="Kütüphane">
+    <div class="lib-h"><span class="h-title">Kütüphane</span><span class="count" id="libCount">8 öğe</span></div>
+    <div class="lib-actions">
+      <button class="btn btn-soft" id="newFolder"><i data-ic="folderPlus" data-s="16"></i>Yeni klasör</button>
+      <button class="btn btn-ink" id="uploadBtn"><i data-ic="upload" data-s="16"></i>Yükle</button>
+      <input type="file" id="fileInp" multiple accept="image/*,video/*,audio/*" hidden>
+    </div>
+    <div class="crumbs" id="crumbs"></div>
+    <div id="libFilterWrap"></div>
+    <div class="drop" id="dropZone">
+      <span class="di"><i data-ic="upload" data-s="16"></i></span>
+      <p>Görsel, video veya ses dosyalarını buraya bırak<small>jpg · png · mp4 · wav · mp3</small></p>
+    </div>
+    <div class="lib-grid" id="libGrid"></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="brand">H3 <span>Studio</span></div>
+      <span class="tsep"></span>
+      <button class="proj">Aralık lookbook <small>proje</small><i data-ic="chev" data-s="14"></i></button>
+      <div class="pills">
+        <span class="pill"><span class="dot"></span>ComfyUI · bağlı</span>
+        <span class="pill pill-gpu"><i data-ic="chip" data-s="15"></i><span class="mono">L4 · 24 GB</span></span>
+        <span class="pill pill-drive" title="Çıktılar Drive'ım/H3Studio klasörüne kaydediliyor"><i data-ic="cloud" data-s="15"></i>Drive<span class="mono ok">kaydediliyor</span></span>
+        <button class="ibtn" id="openSettings2" title="Ayarlar"><i data-ic="sliders" data-s="18"></i></button>
+      </div>
+    </header>
+
+    <div class="work">
+      <div class="ccol">
+        <section class="canvas panel">
+
+          <!-- ===== Görsel ===== -->
+          <div class="pane" data-pane="gorsel">
+            <div class="cv-h">
+              <div><div class="kick">01 — P-H3-Image</div><h1 class="cv-title">Görsel</h1></div>
+              <div id="gModeSeg" style="width:290px"></div>
+            </div>
+            <div class="stage gstage">
+              <div class="g-tray">
+                <div class="rgroup-h">Referanslar <span class="mono" id="gCount">3/8</span><span class="hint">1. görsel düzenlenen görseldir · en fazla 8</span></div>
+                <div class="rslots" id="gSlots"></div>
+              </div>
+              <div class="g-prev">
+                <div class="g-frame" id="gFrame"></div>
+                <div class="g-info">
+                  <div><span class="tag" id="gTagSel">Düzenle</span><h3>Gece mavisi stüdyo · saten elbise</h3></div>
+                  <div class="kv"><span>Seed</span><b>1188204</b><span>Boyut</span><b>1536 × 2048</b><span>Süre</span><b>31 sn</b></div>
+                  <div class="g-acts">
+                    <button class="btn btn-ink" data-gact="tovid"><i data-ic="toVideo" data-s="16"></i>Videoya çevir</button>
+                    <button class="btn btn-soft" data-gact="dl"><i data-ic="download" data-s="16"></i>İndir</button>
+                  </div>
+                  
+                </div>
+              </div>
+            </div>
+            <div class="composer" data-cmp="gorsel"></div>
+          </div>
+
+          <!-- ===== Video ===== -->
+          <div class="pane" data-pane="video">
+            <div class="cv-h">
+              <div><div class="kick">02 — MiniMax H3 · görüntü + ses</div><h1 class="cv-title">Video</h1></div>
+              <span class="vchip"><i data-ic="video" data-s="14"></i><span data-sum="v.chip">Ref2VA · 1080P · 10 sn</span></span>
+            </div>
+            <div class="stage">
+              <div class="vmodes">
+                <button class="vmode on" data-vmode="ref"><div class="vm-top"><span class="vm-ic"><i data-ic="stack" data-s="17"></i></span><span class="tag steel">Ref2VA</span></div><b>Referans</b><p>9 görsel · 3 video · 3 ses referansı</p></button>
+                <button class="vmode" data-vmode="fl"><div class="vm-top"><span class="vm-ic"><i data-ic="firstlast" data-s="17"></i></span><span class="tag steel" id="flTag">FL2VA</span></div><b>İlk / son kare</b><p>İlk kare, son kare ya da ikisi birden</p></button>
+                <button class="vmode" data-vmode="text"><div class="vm-top"><span class="vm-ic"><i data-ic="text" data-s="17"></i></span><span class="tag steel">T2VA</span></div><b>Metin</b><p>Yalnızca metinden görüntü ve ses</p></button>
+              </div>
+              <div class="vpanel on" data-vm="ref" id="vRefPanel"></div>
+              <div class="vpanel" data-vm="fl">
+                <div style="width:330px" id="flSeg"></div>
+                <div class="fl-wrap" id="flWrap"></div>
+              </div>
+              <div class="vpanel" data-vm="text">
+                <div class="t-empty"><span class="bigic"><i data-ic="text" data-s="20"></i></span><div><h4>Yalnızca metin — referans gerekmez</h4><p>Sahneyi, kamerayı ve sesi tek paragrafta anlat. H3 görüntüyü ve sesi birlikte üretir; diyalog için repliği tırnak içinde yaz, ortam sesini cümle sonunda belirt.</p></div></div>
+              </div>
+            </div>
+            <div class="composer" data-cmp="video"></div>
+          </div>
+
+          <!-- ===== Giydirme ===== -->
+          <div class="pane" data-pane="giydirme">
+            <div class="cv-h">
+              <div><div class="kick">03 — Sanal deneme</div><h1 class="cv-title">Giydirme <span class="newtag">Yeni</span></h1></div>
+              <div id="tOutSeg"></div>
+            </div>
+            <div class="stage tstage">
+              <div class="tryon-top"><span class="t">Gardırop</span><span class="mono" id="tCount">3/10 ürün · 1 model</span><span class="spacer"></span><button class="linkbtn" id="tClearAll"><i data-ic="x" data-s="13"></i>Ürünleri temizle</button></div>
+              <div class="tryon">
+                <div class="slots" id="tLeft"></div>
+                <div class="model" id="tModel" data-drop="model">
+                  <div class="m-top">
+                    <div class="m-name"><div class="kick">Model · Görsel 1</div><div class="mono" id="tModelName">model_ayse.jpg</div><div class="keep"><span class="kick">Korunuyor</span> <span id="tKeepTxt">Yüz · Saç · Poz · Işık</span></div></div>
+                    <div class="m-acts"><button class="glass" id="tModelSwap"><i data-ic="reuse" data-s="13"></i>Değiştir</button><button class="glass sq" id="tModelClear" title="Modeli kaldır"><i data-ic="x" data-s="13"></i></button></div>
+                  </div>
+                  <svg class="orbit" viewBox="0 0 340 56" preserveAspectRatio="none" aria-hidden="true">
+                    <ellipse cx="170" cy="28" rx="164" ry="22" fill="none" stroke="#3E5C76" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="3 5"/>
+                    <circle r="3.5" fill="#3E5C76"><animateMotion dur="6s" repeatCount="indefinite" path="M6 28a164 22 0 1 0 328 0a164 22 0 1 0 -328 0"/></circle>
+                  </svg>
+                  <div class="plinth"><i></i></div>
+                  <div class="fig-wrap" id="figWrap"></div>
+                  <div class="m-bot">
+                    <span class="outpill" id="tOutPill"><i data-ic="image" data-s="13"></i><span id="tOutTxt">Görsel çıktısı</span><span class="mono" id="tOutMeta">2K · 3:4</span></span>
+                  </div>
+                </div>
+                <div class="slots" id="tRight"></div>
+              </div>
+            </div>
+            <div class="composer">
+              <div class="cmp cmp-line">
+                <i data-ic="sparkle" data-s="17" style="color:var(--steel)"></i>
+                <input class="cl-inp" id="tNote" placeholder="Stil notu (isteğe bağlı) — ör. akşam daveti, yumuşak stüdyo ışığı">
+                <span class="cl-sum mono" data-sum="t.line">3 ürün · Görsel · 2K</span>
+                <button class="btn-go" data-go="giydirme"><i data-ic="hanger" data-s="17"></i>Giydir</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== Film Ajanı ===== -->
+          <div class="pane" data-pane="film">
+            <div class="cv-h">
+              <div><div class="kick">04 — Ajan</div><h1 class="cv-title">Film Ajanı <span class="newtag">Yeni</span></h1></div>
+              <div class="tpls" id="tpls">
+                <button class="tpl" data-tpl="def"><span class="ti"><i data-ic="frames" data-s="17"></i></span><span><b>Varsayılan</b><small>≤ 60 sn kısa film · bölümler birleştirilir</small></span></button>
+                <button class="tpl on" data-tpl="shot"><span class="ti"><i data-ic="clap" data-s="17"></i></span><span><b>Yönetmen shotlist'i</b><small>Stil öneki · sahne → 15 sn prompt → CUT</small></span></button>
+              </div>
+            </div>
+            <div class="stage" id="filmStage">
+              <div class="prefix impbox" id="prefixBox">
+                <div class="imp-h" data-imptoggle="prefix"><i data-ic="layers" data-s="14"></i><span>Stil öneki</span><span class="tag">her çekime eklenir</span><span class="prev" id="prefixPrev"></span><i data-ic="chev" data-s="14" class="chev"></i></div>
+                <div class="imp-b"><textarea spellcheck="false" id="prefixTa">photoreal, natural contre-jour light, physical cine lens (35 / 50 / 85 mm), 180° shutter, pore-level skin texture, Hollywood-level acting, real-world physics, strict continuity of characters, wardrobe, props and state between shots, 24fps.
+audio: ambient SFX + dialogue, music optional.</textarea></div>
+              </div>
+
+              <div class="pipe" id="pipe"></div>
+
+              <div class="sec-h"><h3>Storyboard</h3><span class="mono" id="sbMeta">3 kare · referans kareleri kapalı — önizleme</span><span class="spacer"></span><button class="linkbtn" id="sbOpen"><i data-ic="sliders" data-s="13"></i>Hattı düzenle</button></div>
+              <div class="sb locked" id="sb"></div>
+
+              <div class="shotlist">
+                <div class="sec-h"><h3>Sahneler</h3><span class="mono" id="shotMeta">2 sahne · 3 çekim · 30 sn</span><span class="spacer"></span><button class="linkbtn" id="copyAll"><i data-ic="copy" data-s="13"></i>Tümünü kopyala</button></div>
+                <div id="scenes"></div>
+              </div>
+              <div class="deflist">
+                <div class="sec-h"><h3>Plan</h3><span class="mono">4 bölüm · 30 sn · otomatik birleştirme</span></div>
+                <div id="defRows"></div>
+              </div>
+              <div class="revise"><i data-ic="sparkle" data-s="16"></i><input class="inp" id="reviseInp" placeholder="Tek cümleyle düzelt — ör. 2b'de taksici konuşmasın, kamera daha yavaş insin"><button class="btn btn-ink" id="reviseBtn" style="height:32px">Düzelt</button></div>
+            </div>
+            <div class="composer">
+              <div class="cmp film-cmp">
+                <div class="fc-main">
+                <div class="fc-top"><span class="kick">Fikir / senaryo</span><span class="mono" id="fChars"></span></div>
+                <textarea id="fIdea" spellcheck="false">Ayşe, gece İstanbul'da bir çatı katında şehre veda eder; telefonla kısa bir konuşmadan sonra merdivenlerden inip sokakta bekleyen taksiye biner. Rüzgâr, uzak şehir uğultusu, tek bir piyano.</textarea>
+                <div class="frefs" id="fRefs"></div>
+                </div>
+                <div class="fc-acts">
+                  <button class="btn btn-soft" id="planBtn" style="height:38px"><i data-ic="sparkle" data-s="15"></i>Planı oluştur</button>
+                  <button class="btn-go" data-go="film"><i data-ic="play" data-s="14"></i>Üretimi başlat</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== Projeler ===== -->
+          <div class="pane" data-pane="projeler">
+            <div class="cv-h">
+              <div><div class="kick">05 — Çalışmalar</div><h1 class="cv-title">Projeler</h1></div>
+              <button class="btn btn-ink" id="newProj" style="height:38px"><i data-ic="plus" data-s="16"></i>Yeni proje</button>
+            </div>
+            <div class="stage"><div class="pgrid" id="pgrid"></div></div>
+          </div>
+        </section>
+
+        <!-- Results filmstrip -->
+        <section class="strip panel" id="strip">
+          <div class="strip-h">
+            <span class="h-title">Sonuçlar</span><span class="count" id="jobCount">5</span>
+            <span class="runpill" id="runPill"><span class="dot"></span><span id="runTxt">1 çalışıyor</span></span>
+            <span class="spacer"></span>
+            <div id="resFilter"></div>
+            <button class="ibtn colbtn" id="colBtn" title="Sonuçları daralt"><i data-ic="chev" data-s="16"></i></button>
+          </div>
+          <div class="track" id="track"></div>
+        </section>
+      </div>
+
+      <!-- Inspector -->
+      <aside class="insp panel" aria-label="Seçenekler">
+        <div class="insp-h"><div><div class="h-title" style="font-size:14px">Seçenekler</div><div class="insp-sub" id="inspSub">Giydirme · P-H3-Image</div></div><button class="ibtn" id="resetBtn" title="Varsayılana dön"><i data-ic="refresh" data-s="16"></i></button></div>
+        <div class="ipane" data-ip="gorsel"></div>
+        <div class="ipane" data-ip="video"></div>
+        <div class="ipane" data-ip="giydirme"></div>
+        <div class="ipane" data-ip="film"></div>
+        <div class="ipane" data-ip="projeler"></div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- Settings dialog -->
+<div class="scrim" id="settings" aria-hidden="true">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <nav class="dlg-nav">
+      <div class="h-title" id="setTitle">Ayarlar</div>
+      <div class="insp-sub">Bu Colab oturumu için</div>
+      <button class="dn on" data-go-sec="s-prompt"><i data-ic="sparkle" data-s="16"></i>Prompt iyileştirme</button>
+      <button class="dn" data-go-sec="s-lora"><i data-ic="layers" data-s="16"></i>LoRA grupları</button>
+      <button class="dn" data-go-sec="s-drive"><i data-ic="cloud" data-s="16"></i>Depolama</button>
+      <button class="dn" data-go-sec="s-conn"><i data-ic="link" data-s="16"></i>Bağlantı</button>
+      <div class="foot">H3 Studio 0.9 · demo<br>MiniMax H3 · P-H3-Image</div>
+    </nav>
+    <div class="dlg-body" id="setBody"></div>
+    <div class="dlg-f">
+      <span class="faint">Değişiklikler kaydedince tüm sekmelere uygulanır.</span><span class="spacer"></span>
+      <button class="btn btn-soft" data-close-set style="height:38px;padding:0 16px">İptal</button>
+      <button class="btn btn-ink" id="saveSet" style="height:38px;padding:0 18px">Kaydet</button>
+    </div>
+    <button class="ibtn dlg-x" data-close-set title="Kapat"><i data-ic="x" data-s="16"></i></button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><i data-ic="check" data-s="15"></i><span></span></div>
+
+<script>
+/* =========================================================
+   Icons — hand-drawn 24px line set
+   ========================================================= */
+const ICONS={
+  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l4.6-4.6a1.2 1.2 0 0 1 1.7 0L14 16l2-2a1.2 1.2 0 0 1 1.7 0L20 16.3"/>',
+  video:'<rect x="3.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M16 10.2l3.6-2.1a.9.9 0 0 1 1.4.8v6.2a.9.9 0 0 1-1.4.8L16 13.8"/>',
+  hanger:'<path d="M10 6.2a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.6v.9"/><path d="M12 10.4 3.8 16.3a1 1 0 0 0 .6 1.8h15.2a1 1 0 0 0 .6-1.8z"/>',
+  frames:'<rect x="3" y="6.5" width="5" height="11" rx="1.3"/><rect x="9.5" y="6.5" width="5" height="11" rx="1.3"/><rect x="16" y="6.5" width="5" height="11" rx="1.3"/>',
+  clap:'<path d="M4 10h16v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M4 10l-.6-3.2a1.2 1.2 0 0 1 1-1.4l13-2.3a1.2 1.2 0 0 1 1.4 1l.4 2.4L4 10z"/><path d="M8.3 5.6l2.2 3.1M13 4.8l2.2 3.1"/>',
+  grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
+  sliders:'<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>',
+  library:'<path d="M5.5 4.5v15M9.5 4.5v15"/><path d="M13.6 5.2l4.6 14.1"/>',
+  folderPlus:'<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
+  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  upload:'<path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>',
+  plus:'<path d="M12 5.5v13M5.5 12h13"/>',
+  x:'<path d="M7 7l10 10M17 7 7 17"/>',
+  check:'<path d="M5.5 12.5l4 4 9-9"/>',
+  chev:'<path d="M7 10l5 5 5-5"/>',
+  chevR:'<path d="M10 7l5 5-5 5"/>',
+  download:'<path d="M12 4.5V15M7.8 10.8 12 15l4.2-4.2"/><path d="M5 19.5h14"/>',
+  libAdd:'<rect x="4" y="4" width="12" height="12" rx="2.5"/><path d="M10 7.5v5M7.5 10h5"/><path d="M8 20h9.5a2.5 2.5 0 0 0 2.5-2.5V8"/>',
+  reuse:'<path d="M4.5 11a7.5 7.5 0 0 1 13-4.6l1.8 1.8"/><path d="M19.5 4v4.5H15"/><path d="M19.5 13a7.5 7.5 0 0 1-13 4.6l-1.8-1.8"/><path d="M4.5 20v-4.5H9"/>',
+  toVideo:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M10.2 9.2v5.6l4.5-2.8z"/>',
+  extend:'<path d="M4.5 6v12"/><path d="M8.5 12h11M16 8.5l3.5 3.5-3.5 3.5"/>',
+  trash:'<path d="M5 7h14M10 7V5.2h4V7"/><path d="M6.6 7l.8 11.3a1.8 1.8 0 0 0 1.8 1.7h5.6a1.8 1.8 0 0 0 1.8-1.7L17.4 7"/>',
+  sparkle:'<path d="M11 3.8l1.5 4.6a2 2 0 0 0 1.3 1.3L18.4 11l-4.6 1.5a2 2 0 0 0-1.3 1.3L11 18.4l-1.5-4.6a2 2 0 0 0-1.3-1.3L3.6 11l4.6-1.5a2 2 0 0 0 1.3-1.3z"/><path d="M18.5 15.5v4M16.5 17.5h4"/>',
+  cloud:'<path d="M7.2 18.5h10a4 4 0 0 0 .6-7.95 6 6 0 0 0-11.5-1.3A4.6 4.6 0 0 0 7.2 18.5z"/><path d="M9.6 14l1.8 1.8 3.4-3.4"/>',
+  chip:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.8" y="9.8" width="4.4" height="4.4" rx=".8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>',
+  shuffle:'<path d="M4 7.5h2.8c4.4 0 5.6 9 10 9H20"/><path d="M4 16.5h2.8c1.6 0 2.7-1.2 3.6-2.8M13.6 10.3c.9-1.6 2-2.8 3.6-2.8H20"/><path d="M17.6 5l2.5 2.5-2.5 2.5M17.6 14l2.5 2.5-2.5 2.5"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8.1v.01"/>',
+  ext:'<path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M17.5 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4"/>',
+  wave:'<path d="M4 10v4M8 7v10M12 4.5v15M16 8v8M20 10.5v3"/>',
+  arrow:'<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/>',
+  layers:'<path d="M12 4 3.5 8.5 12 13l8.5-4.5z"/><path d="M3.5 12.5 12 17l8.5-4.5"/><path d="M3.5 16.3 12 20.8l8.5-4.5"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+  person:'<circle cx="12" cy="7.8" r="3.6"/><path d="M5 20c.8-3.9 3.6-6.2 7-6.2s6.2 2.3 7 6.2"/>',
+  stack:'<rect x="7.5" y="7.5" width="13" height="13" rx="2.2"/><path d="M4 16.5V6a2 2 0 0 1 2-2h10.5"/>',
+  firstlast:'<rect x="3" y="6" width="7" height="12" rx="1.6"/><rect x="14" y="6" width="7" height="12" rx="1.6"/><path d="M10.5 12h3"/>',
+  text:'<path d="M5 6.5h14M5 10.5h14M5 14.5h9M5 18.5h6"/>',
+  play:'<path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.8-6.2a.8.8 0 0 0 0-1.4L9.2 5.1a.8.8 0 0 0-1.2.7z"/>',
+  top:'<path d="M9 4.5 5 6.3 3.3 10.2l2.9 1.3V19.5h11.6v-8l2.9-1.3L19 6.3 15 4.5c-.5 1.4-1.6 2.3-3 2.3s-2.5-.9-3-2.3z"/>',
+  pants:'<path d="M7 4.5h10l1.3 15.5h-4.2L12 10.5 9.9 20H5.7z"/><path d="M7 7.5h10"/>',
+  dress:'<path d="M9.5 3.5v3.2L8 10l2.2 1.6L5.8 20.5h12.4l-4.4-8.9L16 10l-1.5-3.3V3.5"/><path d="M9.5 6.7h5"/>',
+  coat:'<path d="M8.5 4.5h7l3.8 3-1 4.6-1.6-.5v8.4h-9.4v-8.4l-1.6.5-1-4.6z"/><path d="M8.5 4.5 12 9l3.5-4.5M12 9v11"/>',
+  heel:'<path d="M4 18.5v-7l2.8.4c1.3 2.7 3.6 4.6 7.6 5.2 2.6.4 5 1 5.6 2.9H4z"/><path d="M6.5 19.5v-2.2"/>',
+  bag:'<path d="M5.5 9h13l-1.1 10.2a1.5 1.5 0 0 1-1.5 1.3H8.1a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 9V7.5a3 3 0 0 1 6 0V9"/>',
+  jewel:'<path d="M5 4.5c0 5.6 3.1 9 7 9s7-3.4 7-9"/><path d="M12 13.5v1.5"/><path d="M12 15l2 2.3-2 2.7-2-2.7z"/>',
+  watch:'<circle cx="12" cy="12" r="5"/><path d="M12 10v2.2l1.4 1"/><path d="M9.3 7.6 9.8 4h4.4l.5 3.6M9.3 16.4l.5 3.6h4.4l.5-3.6"/>',
+  glasses:'<circle cx="7" cy="14" r="3.3"/><circle cx="17" cy="14" r="3.3"/><path d="M10.3 13.6c1.1-.8 2.3-.8 3.4 0"/><path d="M3.8 13.2 5.4 8h1.4M20.2 13.2 18.6 8h-1.4"/>',
+  hat:'<path d="M7.5 14.2V10a4.5 4.5 0 0 1 9 0v4.2"/><path d="M3.5 16.5c0 1.4 3.8 2.5 8.5 2.5s8.5-1.1 8.5-2.5c0-1.1-2.5-2-6-2.4H9.5c-3.5.4-6 1.3-6 2.4z"/>',
+  refresh:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+  copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.2A1.7 1.7 0 0 0 13.8 4.5H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3"/>',
+  spinner:'<path d="M12 4.5a7.5 7.5 0 1 1-7.5 7.5"/>',
+  key:'<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5 19 4M15.5 7.5l2 2"/>',
+  dots:'<circle cx="6" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18" cy="12" r=".9"/>',
+  user:'<circle cx="12" cy="8" r="3.4"/><path d="M5.5 19.5c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5"/>',
+  pin:'<path d="M12 20.5s-6-5.4-6-10.2a6 6 0 0 1 12 0c0 4.8-6 10.2-6 10.2z"/><circle cx="12" cy="10.3" r="2.2"/>',
+  tagI:'<path d="M4 12.6V5.5A1.5 1.5 0 0 1 5.5 4h7.1l7.4 7.4a1.5 1.5 0 0 1 0 2.1l-6 6a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8.5" cy="8.5" r="1.3"/>'
+};
+const ic=(n,s=18,cls='')=>`<svg class="i ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dec=(v,d=2)=>Number(v).toFixed(d).replace('.',',');
+function fmtT(sec){sec=Math.max(0,Math.round(sec));if(sec<60)return `~${sec} sn`;const m=Math.floor(sec/60),s=sec%60;return s?`~${m} dk ${s} sn`:`~${m} dk`;}
+function hydrateIcons(root=document){$$('[data-ic]',root).forEach(el=>{el.outerHTML=ic(el.dataset.ic,+el.dataset.s||18,el.className||'')});}
+
+/* =========================================================
+   CSS art thumbnails
+   ========================================================= */
+function waveSVG(n=34,seed=1){let s='';for(let i=0;i<n;i++){const h=10+Math.abs(Math.sin(i*1.7+seed)*Math.cos(i*.43+seed*.3))*78+(i%6===0?8:0);s+=`<rect x="${(i*(100/n)+.7).toFixed(2)}" y="${((100-h)/2).toFixed(2)}" width="${(100/n-1.5).toFixed(2)}" height="${h.toFixed(2)}" rx=".8"/>`}return `<svg class="a-wave" viewBox="0 0 100 100" preserveAspectRatio="none">${s}</svg>`;}
+function figureSVG(main=false){
+  const id=k=>main?`id="${k}"`:'';
+  return `<svg class="fig" viewBox="72 22 100 518" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <path d="M104 66C101 42 110 28 122 28c14 0 22 12 20 34 0 18 2 34 6 48-8 3-16-2-18-14h-18c-2 12-12 17-18 14 5-14 10-28 10-44z" fill="url(#gHair)"/>
+  <path d="M95 99c8-5 16-7 26-7s18 2 26 7c3 2 4 6 3 11H92c-1-5 0-9 3-11z" fill="url(#gSkin)"/>
+  <path d="M113 74h16l2 24h-20z" fill="url(#gSkinSide)"/>
+  <ellipse cx="121" cy="58" rx="14.5" ry="18.5" fill="url(#gSkin)"/>
+  <path d="M105 50c2-15 11-20 20-19 10 1 15 9 15 19-6-7-14-9-21-6-6 2-10 4-14 6z" fill="url(#gHair)"/>
+  <path d="M92 106c-8 24-12 64-10 104 1 30 4 52 8 70l6-1c-2-17-4-41-3-69 1-34 5-70 9-94z" fill="url(#gSkinSide)"/>
+  <path d="M150 106c8 24 12 64 10 104-1 30-4 52-8 70l-6-1c2-17 4-41 3-69-1-34-5-70-9-94z" fill="url(#gSkinSide)"/>
+  <path d="M104 384c-1 46 1 86 4 128l1 14h5l1-14c2-42 4-82 5-128z" fill="url(#gSkinSide)"/>
+  <path d="M122 384c1 46 3 86 5 128l1 14h5l1-14c3-42 4-82 3-128z" fill="url(#gSkinSide)"/>
+  <path ${id('fDress')} d="M101 100Q121 114 139 100L144 136C142 156 138 172 137 188 143 250 152 330 158 394 138 403 102 403 82 394 88 330 97 250 103 188 102 172 98 156 96 136Z" fill="url(#gSatin)"/>
+  <path d="M104 102l3-9M138 102l-3-9" stroke="#15161A" stroke-width="1.2"/>
+  <g ${id('fNeck')}><path d="M112 95q9 11 18 0" fill="none" stroke="#9DA3AA" stroke-width=".9"/><circle cx="121" cy="103" r="2.1" fill="#EEF0F2" stroke="#7E848C" stroke-width=".6"/></g>
+  <g ${id('fShoes')} fill="url(#gShoe)"><path d="M106 522h10c1 5 1 9 0 14h-14c-1-4 1-10 4-14z"/><path d="M125 522h10c3 4 5 9 5 14h-14c-1-4-1-10-1-14z"/></g>
+  </svg>`;
+}
+function art(k,extra=''){
+  const m={
+    portrait:'<i class="a-hair"></i><i class="a-face"></i><i class="a-fringe"></i><i class="a-neck"></i><i class="a-body"></i>',
+    dress:'<i class="a-hook"></i><i class="a-dress"></i>',
+    satin:'<i class="a-dress"></i>',
+    necklace:'<i class="a-chain"></i><i class="a-pend"></i>',
+    heel:'<i class="a-shadow"></i><i class="a-heel"></i>',
+    studio:'<i class="a-glow"></i><i class="a-floor"></i>',
+    runway:'<i class="a-spot"></i><i class="a-run"></i><i class="a-fig"></i>',
+    city:'<i class="a-moon"></i><i class="a-sky"></i><i class="a-win"></i>',
+    rooftop:'<i class="a-moon"></i><i class="a-sky"></i><i class="a-win"></i><i class="a-silh"></i>',
+    street:'<i class="a-sky"></i><i class="a-win"></i><i class="a-wet"></i>',
+    stair:'<i class="a-steps"></i><i class="a-lamp"></i><i class="a-person"></i>',
+    wave:waveSVG(),
+    tryon:figureSVG(false)
+  };
+  if(m[k]!==undefined) return `<div class="art art-${k} ${extra}">${m[k]}</div>`;
+  return `<div class="art art-ico ${extra}">${ic(k.replace('ico-',''),22)}</div>`;
+}
+
+/* =========================================================
+   Data
+   ========================================================= */
+const KIND={image:'Görsel',video:'Video',audio:'Ses'};
+const LIB=[
+  {id:'ayse',name:'model_ayse.jpg',kind:'image',art:'portrait',meta:'2048×2730 · 1,8 MB'},
+  {id:'elbise',name:'elbise_saten_siyah.png',kind:'image',art:'dress',meta:'1600×2000 · 2,4 MB'},
+  {id:'kolye',name:'kolye_ince_zincir.png',kind:'image',art:'necklace',meta:'1200×1200 · 0,9 MB'},
+  {id:'ayakkabi',name:'ayakkabi_stiletto.png',kind:'image',art:'heel',meta:'1400×1400 · 1,1 MB'},
+  {id:'studio',name:'studio_bg.jpg',kind:'image',art:'studio',meta:'3840×2160 · 3,2 MB'},
+  {id:'podyum',name:'podyum_yuruyus.mp4',kind:'video',art:'runway',dur:'0:08',meta:'1080×1920 · 14 MB'},
+  {id:'ambiyans',name:'ambiyans_sehir.wav',kind:'audio',art:'wave',dur:'0:30',meta:'48 kHz · 5,2 MB'},
+  {id:'sahne',name:'sahne_01.mp4',kind:'video',art:'city',dur:'0:10',meta:'1920×1080 · 22 MB'}
+];
+const ITEMS=new Map(LIB.map(i=>[i.id,i]));
+const SIZES=['1K','1.3K','1.6K','2K','2.7K'];
+const LONG={'1K':1024,'1.3K':1328,'1.6K':1632,'2K':2048,'2.7K':2720};
+const ARS=['Otomatik','16:9','9:16','1:1','4:3','3:4','21:9'];
+const SKILLS=['Kullanma','Dövüş sahnesi','Yoğun aksiyon','Uzun plan aksiyon','Sinematik çatışma','Dram sahnesi','Durum draması','POV anlatım'];
+const TCATS=[
+  {k:'ust',l:'Üst giyim',ic:'top'},{k:'alt',l:'Alt giyim',ic:'pants'},{k:'elbise',l:'Elbise / tek parça',ic:'dress'},
+  {k:'dis',l:'Dış giyim',ic:'coat'},{k:'ayakkabi',l:'Ayakkabı',ic:'heel'},{k:'canta',l:'Çanta',ic:'bag'},
+  {k:'taki',l:'Takı',s:'kolye, küpe, yüzük, bilezik',ic:'jewel'},{k:'saat',l:'Saat',ic:'watch'},
+  {k:'gozluk',l:'Gözlük',ic:'glasses'},{k:'sapka',l:'Şapka / aksesuar',ic:'hat'}
+];
+const GEN={ust:'ust_ipek_gomlek.png',alt:'alt_yun_pantolon.png',dis:'dis_kaban_antrasit.png',canta:'canta_deri_mini.png',saat:'saat_celik_36mm.png',gozluk:'gozluk_asetat_siyah.png',sapka:'sapka_fotr_gri.png'};
+const SAMPLE_V="@Görsel1 gece İstanbul'da bir çatı katında, rüzgârda saçları uçuşuyor; kamera yavaşça etrafında dönüyor; uzaktan şehir uğultusu ve hafif piyano.";
+const SAMPLE_G="@Görsel1'deki saten elbisenin kesimini ve parlaklığını koru; fonu gece mavisi bir stüdyoya çevir, üstten yumuşak ışık, ince film greni.";
+const IMPROVED={
+  video:`subject_definitions: [Görsel1] woman, late 20s, shoulder-length dark hair, black satin slip dress, thin chain necklace
+scene: night, Istanbul rooftop terrace, Bosphorus and city lights soft in the background, steady wind lifting her hair
+camera: slow 180° orbit at chest height, 35mm lens, shallow depth of field, smooth gimbal motion
+lighting: cool moonlight key, city bokeh as rim light, gentle specular highlights on satin
+soundscape: distant city hum, soft wind gusts, sparse solo piano, no dialogue.`,
+  gorsel:`subject_definitions: [Görsel1] black satin slip dress, original cut, seams and drape preserved
+edit_intent: keep garment silhouette and satin sheen identical; change only backdrop and light
+scene: seamless night-blue studio sweep, soft gradient falloff, faint haze
+lighting: large overhead softbox, cool rim light from camera left, crisp specular on satin
+finish: subtle 35mm film grain, neutral blacks, no text, no watermark.`
+};
+
+const S={
+  tab:'giydirme',
+  lib:{filter:'Tümü',folder:'Aralık çekimi',folders:['Aralık çekimi','Eski denemeler'],order:LIB.map(i=>i.id)},
+  g:{mode:'Düzenle',ar:'3:4',size:'2K',imp:true},
+  v:{mode:'ref',ar:'9:16',res:'1080P',dur:10,motion:'Orta',skill:'Kullanma',fast:false,aq:'Yüksek',aenh:true,fl:'İkisi',extend:false,imp:true},
+  t:{out:'Görsel',fit:'Normal',extract:true,size:'2K',dur:8,move:'Podyum yürüyüşü',cam:'Sabit',res:'1080P',model:'ayse',
+     keep:{'Yüz':true,'Saç':true,'Poz':true,'Arka plan':false,'Işık':true},
+     slots:{elbise:{item:'elbise',src:'ürün görseli'},ayakkabi:{item:'ayakkabi',src:'ürün görseli'},taki:{item:'kolye',src:'giyilmiş fotoğraf'}}},
+  f:{tpl:'shot',dur:30,planner:'Gemini',res:'720P',motion:'Orta',ar:'16:9',keys:false,sb:false,use:'I2VA',char:false,trans:'Otomatik',music:'Yok',dialog:true,level:true},
+  gRefs:['elbise','ayse','studio',null,null,null,null,null],
+  vRefs:{img:['ayse','elbise',null,null,null,null,null,null,null],vid:['sahne',null,null],aud:['ambiyans',null,null]},
+  fl:['ayse',null],
+  fRefs:[{id:'ayse',role:'Karakter'},{id:'studio',role:'Mekân'},{id:'elbise',role:'Ürün'}],
+  set:{provider:'yerel'}
+};
+const BASE={video:SAMPLE_V,gorsel:null};
+
+/* =========================================================
+   Component builders
+   ========================================================= */
+function seg(key,opts,val,cls=''){
+  const norm=opts.map(o=>typeof o==='string'?{v:o,l:o}:{l:o.v,...o});
+  const i=Math.max(0,norm.findIndex(o=>o.v===val));
+  return `<div class="seg ${cls}" data-key="${key}" style="--n:${norm.length};--i:${i}"><span class="seg-thumb"></span>${norm.map(o=>`<button type="button" data-v="${esc(o.v)}" class="${o.v===val?'on':''}">${o.ic?ic(o.ic,18):''}${o.hl?`<span class="hl"><span>${o.l}</span>${o.s?`<small>${o.s}</small>`:''}</span>`:`<span>${o.l}</span>${o.s?`<small>${o.s}</small>`:''}`}</button>`).join('')}</div>`;
+}
+const sw=(key,on,dis=false)=>`<button type="button" class="sw" role="switch" aria-checked="${on}" data-key="${key}" ${dis?'disabled':''}></button>`;
+function rng(key,min,max,step,val,fmt){const p=(val-min)/(max-min)*100;return `<input type="range" class="rng" data-key="${key}" data-fmt="${fmt}" min="${min}" max="${max}" step="${step}" value="${val}" style="--p:${p}%" aria-label="${key}">`;}
+const fmtVal=(v,f)=>f==='sn'?`${v} sn`:f==='dec'?dec(v):f==='tok'?`${v} token`:String(v);
+function sel(key,opts,val){return `<div class="sel" data-key="${key}"><button type="button" class="sel-btn"><span class="sel-v">${esc(val)}</span>${ic('chev',15)}</button><div class="sel-menu">${opts.map(o=>`<button type="button" class="sel-opt ${o===val?'on':''}" data-v="${esc(o)}"><span>${esc(o)}</span>${ic('check',14)}</button>`).join('')}</div></div>`;}
+const hint=(t)=>`<div class="hint">${ic('info',13)}<span>${t}</span></div>`;
+function grp(label,body,o={}){return `<div class="grp ${o.cls||''}">${label?`<div class="glabel"><span>${label}${o.sub?` <em>${o.sub}</em>`:''}</span>${o.right||''}</div>`:''}${body}${o.hint?hint(o.hint):''}</div>`;}
+const out=(k,v)=>`<span class="val" data-out="${k}">${v}</span>`;
+const ticks=a=>`<div class="ticks">${a.map(t=>`<span>${t}</span>`).join('')}</div>`;
+function swrow(key,label,sub,on,o={}){return `<div class="swrow ${o.dis?'dis':''}" data-row="${key}"><div><div class="lbl">${label}</div>${sub?`<div class="sub" ${o.subKey?`data-sum="${o.subKey}"`:''}>${sub}</div>`:''}</div>${sw(key,on,o.dis)}</div>`;}
+function arGrid(key,val){return `<div class="ar" data-ar="${key}">${ARS.map(a=>{let w=22,h=22,cls='';if(a==='Otomatik'){w=18;h=18;cls='auto'}else{const[x,y]=a.split(':').map(Number);if(x>=y){w=24;h=Math.max(9,Math.round(24*y/x))}else{h=24;w=Math.round(24*x/y)}}return `<button type="button" data-v="${a}" class="${a===val?'on':''}"><span class="shape ${cls}" style="width:${w}px;height:${h}px"></span>${a==='Otomatik'?'Oto':a}</button>`}).join('')}</div>`;}
+const seedField=t=>`<div class="seed"><input class="inp mono" data-seed="${t}" placeholder="boş = rastgele" inputmode="numeric"><button type="button" class="ibtn" data-rand="${t}" title="Rastgele seed üret" style="background:var(--wash);width:38px;height:38px">${ic('shuffle',16)}</button></div>`;
+function foot(rows,extra=''){return `<div class="if">${extra}${rows.map(([l,k,c])=>`<div class="sumrow"><span>${l}</span><b class="${c||''}" data-sum="${k}"></b></div>`).join('')}</div>`;}
+function ipane(tab,body,footer){$(`[data-ip="${tab}"]`).innerHTML=`<div class="ib">${body}</div>${footer||''}`;}
+
+/* =========================================================
+   Build: inspectors
+   ========================================================= */
+function buildInspectors(){
+  const MOT=[{v:'Kapalı',s:'dram'},'Düşük','Orta','Yüksek'];
+  ipane('gorsel',
+    grp('En-boy oranı',arGrid('g.ar',S.g.ar))+
+    grp('Görsel boyutu',seg('g.size',SIZES,S.g.size,'mono-l'),{sub:'uzun kenar',right:`<span class="val" data-sum="g.px"></span>`,hint:'P-H3 2K ve üstünde en iyisi'})+
+    grp('Seed',seedField('g'),{hint:'Boş bırakırsan her üretimde rastgele seçilir.'}),
+    foot([['Görev','g.task','tag'],['Çıktı','g.out'],['Tahmini süre','g.eta']]));
+
+  ipane('video',
+    grp('En-boy oranı',arGrid('v.ar',S.v.ar))+
+    grp('Çözünürlük',seg('v.res',['480P','720P','1080P'],S.v.res,'mono-l'))+
+    grp('Süre',rng('v.dur',3,15,1,S.v.dur,'sn')+ticks(['3','6','9','12','15']),{right:out('v.dur','10 sn'),hint:'Uzatmada ilk 0,9 sn ek yeri olarak kesilir.'})+
+    grp('Hareket yoğunluğu',seg('v.motion',MOT,S.v.motion,'tall'))+
+    grp('Yönetmen becerisi',sel('v.skill',SKILLS,S.v.skill))+
+    grp('',swrow('v.fast','Hızlı mod','12 adım · en iyi kalite',S.v.fast,{subKey:'v.steps'}))+
+    grp('Seed',seedField('v'))+
+    `<div class="sect">Ses <span class="newtag" style="text-transform:none;letter-spacing:0;font-family:var(--ui)">yeni</span></div>`+
+    grp('Ses kalitesi',seg('v.aq',['Standart','Yüksek'],S.v.aq),{hint:'Yüksek: daha fazla ses adımı · 48 kHz çıktı · daha yüksek AAC bit hızı'})+
+    grp('',swrow('v.aenh','Ses iyileştirme','gürültü azaltma + süper çözünürlük',S.v.aenh)),
+    foot([['Görev','v.task','tag steel'],['Çıktı','v.out'],['Tahmini süre','v.eta']]));
+
+  const keep=Object.entries(S.t.keep).map(([k,on])=>`<button type="button" class="chip ${on?'on':''}" data-keep="${k}"><span class="ck">${ic('check',10)}</span>${k}</button>`).join('');
+  const moves=['Podyum yürüyüşü','360° dönüş','Poz değişimi','Kumaş hareketi','Serbest'];
+  ipane('giydirme',
+    grp('Korunacaklar',`<div class="chips">${keep}</div>`,{hint:'Seçilenler modelden birebir alınır.'})+
+    grp('Uyum',seg('t.fit',['Dar','Normal','Bol'],S.t.fit))+
+    grp('',swrow('t.extract','Kıyafeti fotoğraftan ayıkla','Giyilmiş fotoğraftaki ürünü önce ayırır',S.t.extract))+
+    grp('Görsel boyutu',seg('t.size',SIZES,S.t.size,'mono-l'),{hint:'P-H3 2K ve üstünde en iyisi'})+
+    `<div class="vid-only"><div class="sect">Video</div>`+
+      grp('Süre',rng('t.dur',3,15,1,S.t.dur,'sn')+ticks(['3','6','9','12','15']),{right:out('t.dur','8 sn')})+
+      grp('Hareket',`<div class="chips" data-single="t.move">${moves.map(m=>`<button type="button" class="chip single ${m===S.t.move?'on':''}" data-v="${m}">${m}</button>`).join('')}</div>`)+
+      grp('Kamera',seg('t.cam',['Sabit','Yakınlaş','Çevrele'],S.t.cam))+
+      grp('Çözünürlük',seg('t.res',['480P','720P','1080P'],S.t.res,'mono-l'))+
+    `</div>`,
+    foot([['Görev','t.task','tag ink'],['Çıktı','t.out'],['Tahmini süre','t.eta']],
+      `<div class="method">${ic('info',14)}<div><b>Yöntem</b> · P-H3-Image çoklu referans düzenleme → isteğe bağlı H3 ile videoya <span class="tag" style="margin-left:2px">taslak</span></div></div>`));
+
+  ipane('film',
+    `<div class="sect" style="padding-top:16px">Plan</div>`+
+    grp('Toplam süre',rng('f.dur',10,180,5,S.f.dur,'sn')+`<div class="ticks" id="fTicks"></div>`,{right:out('f.dur','30 sn'),hint:'<span id="fDurHint">Çekimler en fazla 15 sn; sahneler otomatik bölünür.</span>'})+
+    grp('Planlayıcı',seg('f.planner',[{v:'Gemini',s:'API'},{v:'OpenAI',l:'OpenAI uyumlu',s:'uç nokta'},{v:'Yerel',s:'9B'}],S.f.planner,'tall'))+
+    grp('En-boy oranı',seg('f.ar',['16:9','9:16','1:1','21:9'],S.f.ar,'mono-l'))+
+    grp('Çözünürlük',seg('f.res',['480P','720P','1080P'],S.f.res,'mono-l'))+
+    grp('Hareket yoğunluğu',seg('f.motion',MOT,S.f.motion,'tall'))+
+    `<div class="sect">Üretim hattı · isteğe bağlı</div>`+
+    grp('',
+      swrow('f.keys','Önce referans kareleri üret','P-H3-Image her çekim için referanslardan bir anahtar kare üretir',S.f.keys)+
+      swrow('f.sb','Storyboard oluştur ve onay bekle','Kareler onaylanmadan video üretilmez · anahtar kareler gerekir',S.f.sb,{dis:!S.f.keys})+
+      `<div class="swrow" style="display:block"><div class="lbl" style="font-size:12.5px;font-weight:650;margin-bottom:8px">Kareleri kullan</div>${seg('f.use',[{v:'I2VA',l:'İlk kare olarak',s:'I2VA'},{v:'Ref2VA',l:'Referans olarak',s:'Ref2VA'}],S.f.use,'tall'+(S.f.keys?'':' dis'))}</div>`+
+      swrow('f.char','Karakter sayfası üret','Referanslardan tutarlı karakter sayfası; her çekimde kullanılır',S.f.char))+
+    grp('Sahneler arası geçiş',seg('f.trans',['Kesme',{v:'Uzatma',s:'hareket bağlamı'},'Otomatik'],S.f.trans,'tall'))+
+    grp('Müzik',seg('f.music',['Yok','Sahne başına',{v:'Tek parça',s:'tüm film'}],S.f.music,'tall'))+
+    grp('',swrow('f.dialog','Diyalog','Replikler karakter sesleriyle üretilir',S.f.dialog)+swrow('f.level','Son birleştirmede ses dengeleme','Sahneler arası ses seviyesi −14 LUFS’e eşitlenir',S.f.level)),
+    foot([['Plan','f.plan'],['Aşamalar','f.stages'],['Tahmini süre','f.eta']]));
+
+  ipane('projeler','','');
+  renderFilmTicks();
+}
+function renderFilmTicks(){const t=S.f.tpl==='def'?['10','60 sn']:['10','180 sn'];$('#fTicks').innerHTML=t.map(x=>`<span>${x}</span>`).join('');}
+
+/* =========================================================
+   Build: canvas pieces
+   ========================================================= */
+function composer(tab,prompt,btn,btnIc){
+  const impd=IMPROVED[tab]&&BASE[tab];
+  return `<div class="impbox" data-imp="${tab}">
+    <button type="button" class="imp-h" data-imptoggle="${tab}">${ic('sparkle',14)}<span>İyileştirilmiş prompt</span><span class="stale">${ic('refresh',11)}değişti, yeniden iyileştirilecek</span><span class="prev">${impd?esc(IMPROVED[tab].split('\n')[0]):'Henüz yok — “İyileştir (önizleme)” ile oluştur'}</span>${ic('chev',14,'chev')}</button>
+    <div class="imp-b"><textarea spellcheck="false" data-impta="${tab}">${impd?esc(IMPROVED[tab]):''}</textarea></div>
+  </div>
+  <div class="cmp">
+    <div class="pe"><div class="pe-hl" aria-hidden="true"></div><textarea class="pe-ta" data-pe="${tab}" spellcheck="false" placeholder="Sahneyi anlat… @Görsel1 ile referans ver">${esc(prompt)}</textarea></div>
+    <div class="cmp-bar">
+      <div class="imp-sw">${sw(tab+'.imp',true)}<span>${ic('sparkle',14)}Prompt iyileştirme</span></div>
+      <button type="button" class="btn-imp" data-improve="${tab}">${ic('sparkle',13)}<span class="l">İyileştir (önizleme)</span><i class="prog"></i></button>
+      <span class="spacer"></span>
+      <span class="cc mono" data-cc="${tab}"></span>
+      <button type="button" class="btn-go" data-go="${tab}">${ic(btnIc,16)}${btn}</button>
+    </div>
+  </div>`;
+}
+function rcell(code,id,label,wide=false,extra=''){
+  const it=id&&ITEMS.get(id);
+  return `<div class="rcell ${wide?'wide':''}"><div class="rslot ${it?'filled':''} ${wide?'wide':''}" data-drop="${code}" ${it?`title="${esc(it.name)}"`:'title="Kütüphaneden sürükle ya da tıkla"'}>${it?art(it.art)+(it.dur?`<span class="it-dur">${it.dur}</span>`:'')+`<button type="button" class="rx" data-clear="${code}" aria-label="Kaldır">${ic('x',11)}</button>`:ic('plus',16)}</div><span class="rlab">${label}</span>${extra}</div>`;
+}
+function renderG(){
+  $('#gSlots').innerHTML=S.gRefs.map((id,i)=>rcell('g:'+i,id,'Görsel '+(i+1),false,i===0?'<span class="edtag">düzenlenen</span>':'')).join('');
+  $('#gCount').textContent=`${S.gRefs.filter(Boolean).length}/8`;
+}
+function renderV(){
+  const xt=`<button type="button" class="xt ${S.v.extend?'on':''}" data-extend><span class="cbox">${ic('check',10)}</span>Bu videoyu uzat</button>`;
+  const grpH=(l,arr,max)=>`<div class="rgroup-h">${l} <span class="mono">${arr.filter(Boolean).length}/${max}</span></div>`;
+  $('#vRefPanel').innerHTML=
+    `<div>${grpH('Görseller',S.vRefs.img,9)}<div class="rslots">${S.vRefs.img.map((id,i)=>rcell('vimg:'+i,id,'Görsel '+(i+1))).join('')}</div></div>
+     <div class="vrow">
+       <div>${grpH('Videolar',S.vRefs.vid,3)}<div class="rslots">${S.vRefs.vid.map((id,i)=>rcell('vvid:'+i,id,'Video '+(i+1),true,(i===0&&id)?xt:'')).join('')}</div></div>
+       <div>${grpH('Sesler',S.vRefs.aud,3)}<div class="rslots">${S.vRefs.aud.map((id,i)=>rcell('vaud:'+i,id,'Ses '+(i+1),true)).join('')}</div></div>
+     </div>`;
+  const offF=S.v.fl==='Son kare', offL=S.v.fl==='İlk kare';
+  $('#flWrap').innerHTML=['İlk kare','Son kare'].map((l,i)=>{const it=S.fl[i]&&ITEMS.get(S.fl[i]);const off=i===0?offF:offL;
+    return `<div class="fl-slot ${it?'filled':''} ${off?'off':''}" data-drop="fl:${i}"><span class="fl-lab">${l}</span>${it?art(it.art)+`<button type="button" class="rx" data-clear="fl:${i}">${ic('x',11)}</button>`:`<span class="fl-empty">${ic('plus',18)}${l}i bırak</span>`}</div>`}).join('');
+}
+function slotHTML(c){
+  const s=S.t.slots[c.k], it=s&&ITEMS.get(s.item);
+  if(!it) return `<div class="slot" data-drop="t:${c.k}" data-fill="${c.k}" role="button" tabindex="0"><span class="s-ic">${ic(c.ic,19)}</span><span class="s-tx"><span class="s-lb">${c.l}</span><span class="s-hint">${c.s||'Sürükle ya da seç'}</span></span></div>`;
+  return `<div class="slot filled" data-drop="t:${c.k}"><span class="s-th">${art(it.art)}</span><span class="s-tx"><span class="s-lb">${ic(c.ic,12)}${c.l}</span><span class="s-fn" title="${esc(it.name)}">${esc(it.name)}</span><button type="button" class="srctag ${s.src==='giyilmiş fotoğraf'?'worn':''}" data-src="${c.k}" title="Kaynak türünü değiştir">${s.src}</button></span><button type="button" class="sx" data-clear="t:${c.k}" aria-label="Temizle">${ic('x',11)}</button></div>`;
+}
+function renderT(){
+  $('#tLeft').innerHTML=TCATS.slice(0,5).map(slotHTML).join('');
+  $('#tRight').innerHTML=TCATS.slice(5).map(slotHTML).join('');
+  const n=Object.keys(S.t.slots).length;
+  $('#tCount').textContent=`${n}/10 ürün · ${S.t.model?'1 model':'model yok'}`;
+  const m=S.t.model&&ITEMS.get(S.t.model);
+  $('#tModelName').textContent=m?m.name:'Model görseli bırak';
+  $('#figWrap').style.opacity=m?1:.18;
+  const d=$('#fDress'); if(d) d.setAttribute('fill',S.t.slots.elbise?'url(#gSatin)':'url(#gBase)');
+  const nk=$('#fNeck'); if(nk) nk.style.display=S.t.slots.taki?'':'none';
+  const sh=$('#fShoes'); if(sh) sh.style.display=S.t.slots.ayakkabi?'':'none';
+  refresh();
+}
+
+/* ---- Film Ajanı ---- */
+const ST={wait:['Bekliyor','clock0'],prep:['Prompt hazırlanıyor','spinner'],frame:['Kare üretiliyor','spinner'],vid:['Video üretiliyor','video'],ok:['Tamam','check']};
+const SCENES=[
+  {n:1,title:'Çatı katı, gece',done:false,cont:['Ayşe · siyah saten elbise','ince zincir kolye','rüzgâr: sert, soldan'],shots:[
+    {id:'1',dur:12,status:'ok',p:1,art:'rooftop',chars:'AYŞE — late 20s, shoulder-length dark hair, black satin slip dress, thin chain necklace.',
+     scene:'Karaköy rooftop terrace at night. Ayşe at the railing, back to camera; Galata skyline frame-left, cold wind from frame-left lifts her hair. Camera 6 m behind her, shoulder height.',
+     cuts:[['Geniş plan','24 mm','yavaş dolly-in'],['Bel plan','50 mm','sabit, hafif el'],['Yakın plan','85 mm','rack focus → şehir']]}]},
+  {n:2,title:'Merdiven boşluğu → sokak',done:false,cont:['Ayşe · saçlar rüzgârdan dağınık','kolye','telefon sağ elde (2a → 2b)'],shots:[
+    {id:'2a',dur:10,status:'vid',p:.46,art:'stair',chars:'AYŞE — same wardrobe; hair wind-tousled from scene 1; phone in right hand.',
+     scene:'Narrow concrete stairwell under a single cold fluorescent tube. She descends toward camera, screen light on her face; her line: “Geliyorum, beş dakika.”',
+     cuts:[['Ters açı','35 mm','geri çekilen steadicam'],['Detay','100 mm makro','telefon ekranı'],['Orta plan','50 mm','pan → kapı']]},
+    {id:'2b',dur:8,status:'prep',p:0,art:'street',chars:'AYŞE — as 2a. TAKSİCİ — 60s, grey moustache, wool cap.',
+     scene:'Wet cobblestone street in Karaköy. She exits the door frame-right; a taxi idles frame-left, neon reflections on the ground; distant ferry horn.',
+     cuts:[['Geniş plan','28 mm','vinç aşağı iner'],['Omuz üstü','50 mm','sabit'],['Yakın plan','85 mm','yavaş itme']]}]}
+];
+const DEFROWS=[
+  {n:'01',t:'0:00–0:08',b:'Açılış — çatı katı',p:'Geniş plan, şehir ışıkları, rüzgâr',art:'rooftop',st:'ok'},
+  {n:'02',t:'0:08–0:15',b:'Telefon',p:'Yakın plan, ekran ışığı, kısa replik',art:'stair',st:'vid'},
+  {n:'03',t:'0:15–0:23',b:'Merdivenler',p:'Steadicam, tek floresan',art:'stair',st:'prep'},
+  {n:'04',t:'0:23–0:30',b:'Kapanış — taksi',p:'Islak sokak, uzak vapur sesi',art:'street',st:'wait'}
+];
+const FRAMES=[{id:'1',dur:12,art:'rooftop',ok:true},{id:'2a',dur:10,art:'stair',ok:false},{id:'2b',dur:8,art:'street',ok:false}];
+function stPill(s,extra=''){const [l,icn]=ST[s];return `<span class="st ${s}">${icn==='clock0'?'':ic(icn,12)}${l}${extra}</span>`;}
+function allShots(){return SCENES.flatMap(s=>s.shots);}
+function renderScenes(){
+  $('#scenes').innerHTML=SCENES.map(sc=>`<div class="scene ${sc.done?'done':''}" data-scene="${sc.n}">
+    <div class="scene-h"><span class="sn">Sahne ${sc.n}</span><h4>${sc.title}</h4><span class="mono" style="font-size:10px;color:var(--gr3)">${sc.shots.length} çekim · ${sc.shots.reduce((a,b)=>a+b.dur,0)} sn</span><span class="spacer"></span><button type="button" class="done-btn ${sc.done?'on':''}" data-done="${sc.n}"><span class="cbox ${sc.done?'on':''}">${ic('check',10)}</span>Tamamlandı</button></div>
+    <div class="cont"><span class="kick">Süreklilik</span>${sc.cont.map(c=>`<span class="cchip">${c}</span>`).join('')}</div>
+    ${sc.shots.map(sh=>`<div class="shot" data-shot="${sh.id}">
+      <div class="shot-id"><b>${sh.id}</b><span>${sh.dur} sn</span></div>
+      <dl class="sl"><dt>Karakterler</dt><dd>${esc(sh.chars)}</dd><dt>Sahne</dt><dd>${esc(sh.scene)}</dd><dt>Çekimler</dt><dd><div class="cuts">${sh.cuts.map((c,i)=>`<span class="cut"><b>CUT ${i+1}</b>${c[0]} <span class="mono">${c[1]}</span> · ${c[2]}</span>`).join('')}</div></dd></dl>
+      <div class="shot-r"><span data-stp>${stPill(sh.status)}</span><div class="shot-bar" style="${sh.status==='vid'?'':'visibility:hidden'}"><i style="transform:scaleX(${sh.p})"></i></div><button type="button" class="mini" data-copy="${sh.id}">${ic('copy',12)}Kopyala</button></div>
+    </div>`).join('')}
+  </div>`).join('');
+  $('#defRows').innerHTML=DEFROWS.map(r=>`<div class="segrow"><span class="mono" style="color:var(--gr3);font-size:11px">${r.n}</span>${art(r.art)}<div style="min-width:0"><b>${r.b}</b><p>${r.p}</p></div><span class="mono" style="font-size:10.5px;color:var(--gr2)">${r.t}</span>${stPill(r.st)}</div>`).join('');
+}
+function updShot(sh){const el=$(`[data-shot="${sh.id}"]`);if(!el)return;el.querySelector('[data-stp]').innerHTML=stPill(sh.status);const b=el.querySelector('.shot-bar');b.style.visibility=sh.status==='vid'?'visible':'hidden';b.firstElementChild.style.transform=`scaleX(${sh.p})`;}
+function renderSB(){
+  const n=FRAMES.filter(f=>f.ok).length, sbOn=S.f.keys&&S.f.sb;
+  $('#sb').classList.toggle('locked',!sbOn);
+  $('#sb').innerHTML=FRAMES.map(f=>`<div class="sbf ${f.ok?'approved':''}" data-frame="${f.id}">
+     <div class="sbimg">${art(f.art,f.alt?'alt':'')}<span class="shotno">${f.id}</span><span class="shotdur">${f.dur} sn</span><span class="regen"></span></div>
+     <div class="sbf-b"><span class="st-t" title="${f.ok?'Onaylandı':'Onay bekliyor'}">${f.ok?ic('check',12)+'Onaylandı':sbOn?ic('clock',13):'Anahtar kare'}</span><span class="spacer"></span>
+       <span class="sbf-act" style="display:${sbOn?'inline-flex':'none'};gap:4px">${f.ok?'':`<button type="button" class="mini ink" data-approve="${f.id}">${ic('check',12)}Onayla</button>`}<button type="button" class="mini sq" data-regen="${f.id}" title="Bu kareyi yeniden üret">${ic('refresh',13)}</button></span></div>
+   </div>`).join('')+
+   `<div class="sb-all"><div><b>Onay</b><p>${sbOn?'Video çekimleri onaydan sonra başlar.':'Onay adımı kapalı — kareler yalnızca önizleme.'}</p></div><div class="big">${n}/${FRAMES.length}</div><button type="button" class="mini ${sbOn?'ink':''}" id="approveAll" ${sbOn?'':'disabled style="opacity:.45"'}>${ic('check',12)}Tümünü onayla</button></div>`;
+  $('#sbMeta').textContent=S.f.keys?`${FRAMES.length} kare · ${sbOn?'onay bekleniyor':'onaysız devam'}`:`${FRAMES.length} kare · referans kareleri kapalı — önizleme`;
+}
+const PIPE=[['plan','Plan'],['char','Karakter sayfası'],['ref','Referans kareler'],['sb','Storyboard onayı'],['vid','Video çekimleri'],['mix','Birleştirme / ses']];
+const PST={plan:'ok',char:'wait',ref:'wait',sb:'wait',vid:'run',mix:'wait'};
+function pipeEnabled(k){return k==='char'?S.f.char:k==='ref'?S.f.keys:k==='sb'?(S.f.keys&&S.f.sb):true;}
+function renderPipe(){
+  const shots=allShots(), done=shots.filter(s=>s.status==='ok').length;
+  $('#pipe').innerHTML=PIPE.map(([k,l],i)=>{
+    const en=pipeEnabled(k); let st=en?PST[k]:'skip';
+    let stat={ok:'Tamam',wait:'Bekliyor',run:'Sürüyor',hold:'Onay bekleniyor',skip:'Atlandı'}[st];
+    if(k==='vid'&&en&&st!=='wait') stat=`${done}/${shots.length} çekim`;
+    if(k==='plan'&&st==='ok') stat='2 sahne · 3 çekim';
+    if(k==='mix'&&st==='wait') stat=S.f.level?'dengeleme açık':'Bekliyor';
+    return `<div class="pst ${st}"><span class="pnode">${st==='ok'?ic('check',13):st==='skip'?ic('x',11):String(i+1).padStart(2,'0')}</span><span class="pname">${l}</span><span class="pstat">${stat}</span></div>`;}).join('');
+  refresh();
+}
+function renderF(){
+  const roleIc={Karakter:'user',Mekân:'pin',Ürün:'tagI'};
+  $('#fRefs').innerHTML=S.fRefs.map((r,i)=>{const it=ITEMS.get(r.id);return `<span class="fref" data-drop="f:${i}"><span class="ft">${art(it.art)}</span><span><small>${r.role.toLocaleUpperCase('tr')}</small><em title="${esc(it.name)}">${esc(it.name)}</em></span><button type="button" class="fx" data-clear="f:${i}" aria-label="Kaldır">${ic('x',11)}</button></span>`}).join('')+`<button type="button" class="fadd" data-drop="f:${S.fRefs.length}" id="fAdd" title="Referans ekle (karakter, mekân, ürün)">${ic('plus',15)}</button>`;
+  const v=$('#fIdea').value;$('#fChars').textContent=`${v.length} karakter · tam senaryo da yapıştırabilirsin`;
+}
+function setTpl(t){
+  S.f.tpl=t;$$('.tpl').forEach(b=>b.classList.toggle('on',b.dataset.tpl===t));
+  $('[data-pane="film"]').classList.toggle('tpl-def',t==='def');
+  const r=$('.rng[data-key="f.dur"]');const max=t==='def'?60:180;r.max=max;if(+r.value>max){r.value=max;S.f.dur=max;}
+  syncRange(r);renderFilmTicks();
+  $('#fDurHint').textContent=t==='def'?'Varsayılan şablonda en fazla 60 sn.':'Çekimler en fazla 15 sn; sahneler otomatik bölünür.';
+  refresh();
+}
+
+/* ---- Projeler ---- */
+const PROJ=[
+  {type:'Dizi',name:'Gece Vardiyası',meta:'Sezon 1 · 6 bölüm · 48 klip',arts:['city','rooftop','stair'],upd:'2 sa önce'},
+  {type:'Radyo tiyatrosu',name:'Sessiz Liman',meta:'4 perde · 31 ses kaydı',arts:['wave','studio','street'],upd:'dün'},
+  {type:'Görsel roman',name:'Kayıp Kıyı',meta:'12 sahne · 86 görsel',arts:['portrait','satin','necklace'],upd:'3 gün önce'}
+];
+function renderProj(){
+  $('#pgrid').innerHTML=`<button type="button" class="pnew" id="newProj2"><span class="pi">${ic('plus',20)}</span>Yeni proje<span class="mono" style="font-size:10.5px;color:var(--gr3);font-weight:500">Dizi · Radyo tiyatrosu · Görsel roman</span></button>`+
+    PROJ.map(p=>`<button type="button" class="pcard"><div class="pcov">${p.arts.map(a=>`<span class="fr">${art(a)}</span>`).join('')}</div><div class="pbody"><span class="tag">${p.type}</span><h4>${p.name}</h4><p>${p.meta} · ${p.upd}</p></div></button>`).join('');
+}
+
+/* =========================================================
+   Library
+   ========================================================= */
+function usedIds(){const u=new Set([...S.gRefs,...S.vRefs.img,...S.vRefs.vid,...S.vRefs.aud,...S.fl,S.t.model,...Object.values(S.t.slots).map(s=>s.item),...S.fRefs.map(r=>r.id)]);u.delete(null);return u;}
+function renderLib(){
+  const g=$('#libGrid'), used=usedIds();
+  if(!S.lib.folder){
+    $('#crumbs').innerHTML=`<b>Kütüphane</b><span class="mono" style="margin-left:auto;font-size:10px">${S.lib.folders.length} klasör</span>`;
+    g.innerHTML=S.lib.folders.map(f=>`<button type="button" class="folder" data-folder="${esc(f)}">${ic('folder',18)}<span><b>${esc(f)}</b><small>${f==='Aralık çekimi'?S.lib.order.length:f==='Eski denemeler'?14:0} öğe</small></span>${ic('chevR',15)}</button>`).join('');
+    $('#libCount').textContent=`${S.lib.folders.length} klasör`;return;
+  }
+  $('#crumbs').innerHTML=`<button type="button" data-folder="">Kütüphane</button>${ic('chevR',12)}<b>${esc(S.lib.folder)}</b>`;
+  const items=S.lib.folder==='Aralık çekimi'?S.lib.order.map(id=>ITEMS.get(id)):[];
+  const map={'Görsel':'image','Video':'video','Ses':'audio'};
+  const list=S.lib.filter==='Tümü'?items:items.filter(i=>i.kind===map[S.lib.filter]);
+  $('#libCount').textContent=`${items.length} öğe`;
+  g.innerHTML=list.length?list.map(it=>{const on=used.has(it.id);return `<div class="it" draggable="true" data-item="${it.id}">
+    <div class="it-th">${art(it.art)}<span class="it-badge">${KIND[it.kind]}</span>${it.dur?`<span class="it-dur">${it.dur}</span>`:''}<button type="button" class="it-ref ${on?'on':''}" data-ref="${it.id}">${on?ic('check',11)+'Referansta':ic('plus',11)+'Referans'}</button></div>
+    <div class="it-nm" title="${esc(it.name)}">${esc(it.name)}</div><div class="it-mt">${it.meta}</div></div>`}).join(''):`<div class="lib-empty">${items.length?'Bu filtrede öğe yok':'Bu klasör boş — dosyaları buraya bırak'}</div>`;
+}
+function addItem(o,front=true){ITEMS.set(o.id,o);if(front)S.lib.order.unshift(o.id);else S.lib.order.push(o.id);S.lib.folder='Aralık çekimi';renderLib();}
+
+/* =========================================================
+   Placement: refs, slots, drops
+   ========================================================= */
+const NEED={g:'image',vimg:'image',vvid:'video',vaud:'audio',t:'image',model:'image',fl:'image',f:'image'};
+function guessCat(it){const n=it.name;const r=[[/elbise/,'elbise'],[/kolye|kupe|küpe|yuzuk|yüzük|bilezik/,'taki'],[/ayakkabi|stiletto/,'ayakkabi'],[/canta|çanta/,'canta'],[/saat/,'saat'],[/gozluk|gözlük/,'gozluk'],[/sapka|şapka/,'sapka'],[/ceket|mont|kaban/,'dis'],[/etek|pantolon/,'alt'],[/gomlek|gömlek|bluz|tisort/,'ust']];for(const[re,k]of r)if(re.test(n))return k;return null;}
+function place(code,id,quiet){
+  const it=ITEMS.get(id);if(!it)return;const [k,i]=code.split(':');
+  if(it.kind!==NEED[k]){toast(`Bu yuva yalnızca ${KIND[NEED[k]].toLocaleLowerCase('tr')} alır`);return;}
+  if(k==='g'){S.gRefs[+i]=id;renderG();}
+  else if(k==='vimg'){S.vRefs.img[+i]=id;renderV();}
+  else if(k==='vvid'){S.vRefs.vid[+i]=id;renderV();}
+  else if(k==='vaud'){S.vRefs.aud[+i]=id;renderV();}
+  else if(k==='fl'){S.fl[+i]=id;renderV();}
+  else if(k==='t'){S.t.slots[i]={item:id,src:'ürün görseli'};renderT();}
+  else if(k==='model'){S.t.model=id;renderT();}
+  else if(k==='f'){const role=it.art==='portrait'?'Karakter':/bg|studio|sahne|mekan/.test(it.name)?'Mekân':'Ürün';S.fRefs[+i]={id,role};S.fRefs=S.fRefs.filter(Boolean);renderF();}
+  renderLib();refresh();
+  if(!quiet)toast(`${it.name} eklendi`);
+}
+function clearCode(code){
+  const [k,i]=code.split(':');
+  if(k==='g'){S.gRefs[+i]=null;renderG();}
+  else if(k==='vimg'){S.vRefs.img[+i]=null;renderV();}
+  else if(k==='vvid'){S.vRefs.vid[+i]=null;if(+i===0)S.v.extend=false;renderV();}
+  else if(k==='vaud'){S.vRefs.aud[+i]=null;renderV();}
+  else if(k==='fl'){S.fl[+i]=null;renderV();}
+  else if(k==='t'){delete S.t.slots[i];renderT();}
+  else if(k==='f'){S.fRefs.splice(+i,1);renderF();}
+  renderLib();refresh();
+}
+function addRef(id){
+  const it=ITEMS.get(id),t=S.tab;
+  if(t==='gorsel'){
+    if(it.kind!=='image')return toast('Görsel sekmesi yalnızca görsel referans alır');
+    if(S.gRefs.includes(id))return toast('Zaten referanslarda');
+    const i=S.gRefs.indexOf(null);if(i<0)return toast('En fazla 8 görsel');
+    if(S.g.mode!=='Düzenle')setSeg('g.mode','Düzenle');
+    place('g:'+i,id,true);toast(`Görsel ${i+1} olarak eklendi`);
+  }else if(t==='video'){
+    const g={image:'img',video:'vid',audio:'aud'}[it.kind],arr=S.vRefs[g];
+    if(arr.includes(id))return toast('Zaten referanslarda');
+    const i=arr.indexOf(null);if(i<0)return toast('Bu grup dolu');
+    setVMode('ref');place(`v${g}:${i}`,id,true);toast(`${KIND[it.kind]} ${i+1} olarak eklendi`);
+  }else if(t==='giydirme'){
+    if(it.kind!=='image')return toast('Giydirme yalnızca görsel alır');
+    if(it.art==='portrait'){place('model',id,true);return toast('Model güncellendi');}
+    const k=guessCat(it)||TCATS.find(c=>!S.t.slots[c.k])?.k;if(!k)return toast('Tüm yuvalar dolu');
+    place('t:'+k,id,true);toast(`${TCATS.find(c=>c.k===k).l} yuvasına eklendi`);
+  }else if(t==='film'){
+    if(it.kind!=='image')return toast('Film Ajanı referansları görsel olmalı');
+    if(S.fRefs.some(r=>r.id===id))return toast('Zaten referanslarda');
+    place('f:'+S.fRefs.length,id,true);toast('Film referanslarına eklendi');
+  }else toast('Referans eklemek için bir üretim sekmesi aç');
+}
+function setVMode(m){S.v.mode=m;$$('.vmode').forEach(b=>b.classList.toggle('on',b.dataset.vmode===m));$$('.vpanel').forEach(p=>p.classList.toggle('on',p.dataset.vm===m));refresh();}
+
+/* =========================================================
+   State plumbing
+   ========================================================= */
+function setPath(path,v){const [a,b]=path.split('.');if(S[a])S[a][b]=v;}
+function setKey(path,v){setPath(path,v);(HOOK[path]||(()=>{}))(v);refresh();}
+function setSeg(key,val){const s=$(`.seg[data-key="${key}"]`);if(!s)return setKey(key,val);const bs=[...s.querySelectorAll('button')];const i=bs.findIndex(b=>b.dataset.v===val);if(i<0)return;bs.forEach((b,j)=>b.classList.toggle('on',j===i));s.style.setProperty('--i',i);setKey(key,val);}
+function setSw(key,on){const s=$(`.sw[data-key="${key}"]`);if(s)s.setAttribute('aria-checked',on);setKey(key,on);}
+function syncRange(r){const p=(r.value-r.min)/(r.max-r.min)*100;r.style.setProperty('--p',p+'%');$$(`[data-out="${r.dataset.key}"]`).forEach(o=>o.textContent=fmtVal(r.value,r.dataset.fmt));}
+const HOOK={
+  'g.mode':v=>{$('[data-pane="gorsel"]').classList.toggle('t2i',v!=='Düzenle');$('#gTagSel').textContent=v==='Düzenle'?'Düzenle':'T2I';},
+  't.out':v=>{document.body.classList.toggle('t-video',v==='Video');$('#tOutPill').firstElementChild.outerHTML=ic(v==='Video'?'video':'image',13);$('#tOutTxt').textContent=v==='Video'?'Video çıktısı':'Görsel çıktısı';},
+  'v.fl':()=>renderV(),
+  'lib.filter':()=>renderLib(),
+  'set.provider':v=>{$$('.prov').forEach(p=>p.classList.toggle('on',p.dataset.prov===v));$$('.ppanel').forEach(p=>p.classList.toggle('on',p.dataset.pp===v));},
+  'res.filter':v=>{$$('#track .job').forEach(j=>{j.style.display=(v==='Tümü'||(v==='Video')===(j.dataset.kind==='video'))?'':'none'})},
+  'f.keys':v=>{const sb=$('.sw[data-key="f.sb"]');sb.disabled=!v;$('[data-row="f.sb"]').classList.toggle('dis',!v);if(!v){sb.setAttribute('aria-checked',false);S.f.sb=false;}$('.seg[data-key="f.use"]').classList.toggle('dis',!v);renderSB();renderPipe();},
+  'f.sb':()=>{renderSB();renderPipe();},
+  'f.char':()=>renderPipe(),
+  'f.level':()=>renderPipe()
+};
+function setSum(k,v){$$(`[data-sum="${k}"]`).forEach(e=>e.textContent=v);}
+function px(ar,size){const L=LONG[size];if(ar==='Otomatik')return `${L} px · oto`;const[x,y]=ar.split(':').map(Number);const r=x/y;const[w,h]=r>=1?[L,Math.round(L/r/16)*16]:[Math.round(L*r/16)*16,L];return `${w} × ${h}`;}
+const IMG_T={'1K':14,'1.3K':18,'1.6K':24,'2K':32,'2.7K':48};
+function vEta(res,dur,fast){return({'480P':45,'720P':80,'1080P':130}[res])*(dur/10)*(fast?.62:1);}
+function vTask(){if(S.v.mode==='ref')return 'Ref2VA';if(S.v.mode==='text')return 'T2VA';return S.v.fl==='İlk kare'?'I2VA':'FL2VA';}
+function refresh(){
+  const g=S.g,v=S.v,t=S.t,f=S.f;
+  setSum('g.task',g.mode==='Düzenle'?'Düzenle':'T2I');setSum('g.px',px(g.ar,g.size));setSum('g.out',`${px(g.ar,g.size)} · ${g.ar==='Otomatik'?'oto':g.ar}`);setSum('g.eta',fmtT(IMG_T[g.size]*(g.mode==='Düzenle'?1.1:1)));
+  const vt=vTask();setSum('v.task',vt);setSum('v.out',`${v.res} · ${v.ar==='Otomatik'?'oto':v.ar} · ${v.dur} sn`);
+  setSum('v.eta',fmtT(vEta(v.res,v.dur,v.fast)+(v.aq==='Yüksek'?12:0)+(v.aenh?8:0)+(v.extend?20:0)));
+  setSum('v.steps',v.fast?'8 adım · hızlı önizleme':'12 adım · en iyi kalite');
+  setSum('v.chip',`${vt} · ${v.res} · ${v.dur} sn${v.extend&&v.mode==='ref'?' · uzatma':''}`);
+  $('#flTag').textContent=v.fl==='İlk kare'?'I2VA':'FL2VA';
+  const n=Object.keys(t.slots).length, isV=t.out==='Video';
+  setSum('t.task',isV?'Giydirme → Ref2VA':'Giydirme');
+  setSum('t.out',isV?`${t.res} · 9:16 · ${t.dur} sn`:`${px('3:4',t.size)} · 3:4`);
+  setSum('t.eta',fmtT(IMG_T[t.size]*1.8+(t.extract?10:0)+(isV?vEta(t.res,t.dur,false):0)));
+  setSum('t.line',`${n} ürün · ${t.out} · ${isV?t.res:t.size}`);
+  $('#tOutMeta').textContent=isV?`${t.move} · ${t.dur} sn`:`${t.size} · 3:4`;
+  $('#tKeepTxt').textContent=Object.entries(t.keep).filter(([,o])=>o).map(([k])=>k).join(' · ')||'—';
+  const shots=Math.max(1,Math.ceil(f.dur/12)), scenes=Math.max(1,Math.round(shots/1.6));
+  setSum('f.plan',f.tpl==='def'?`${Math.ceil(f.dur/8)} bölüm · ${f.dur} sn`:`${scenes} sahne · ${shots} çekim · ${f.dur} sn`);
+  const en=PIPE.filter(([k])=>pipeEnabled(k)).length;setSum('f.stages',`${en}/6 aşama`);
+  setSum('f.eta',fmtT(vEta(f.res,f.dur,false)*1.05+(f.keys?shots*30:0)+(f.char?40:0)+20));
+  $('#shotMeta')&&($('#shotMeta').textContent=`2 sahne · 3 çekim · 30 sn · ${f.planner==='OpenAI'?'OpenAI uyumlu':f.planner}`);
+  $$('[data-cc]').forEach(c=>{const ta=$(`[data-pe="${c.dataset.cc}"]`);c.textContent=`${ta.value.length} / 2000`;});
+}
+
+/* =========================================================
+   Prompt editor (mention highlighting) + improve
+   ========================================================= */
+const hl=t=>esc(t).replace(/@(Görsel|Video|Ses)\s?\d+/g,'<mark>$&</mark>')+(t.endsWith('\n')?' ':'');
+function bindPE(ta){const h=ta.previousElementSibling;const up=()=>{h.innerHTML=hl(ta.value);h.scrollTop=ta.scrollTop;};ta.addEventListener('input',()=>{up();const tab=ta.dataset.pe;if(BASE[tab]!=null&&ta.value!==BASE[tab])$(`[data-imp="${tab}"]`).classList.add('stale');refresh();});ta.addEventListener('scroll',()=>h.scrollTop=ta.scrollTop);up();}
+function improve(tab){
+  const b=$(`[data-improve="${tab}"]`);if(b.classList.contains('busy'))return;
+  b.classList.add('busy');b.querySelector('.l').textContent='İyileştiriliyor…';
+  setTimeout(()=>{
+    b.classList.remove('busy');b.querySelector('.l').textContent='İyileştir (önizleme)';
+    const box=$(`[data-imp="${tab}"]`),ta=box.querySelector('textarea');box.classList.add('open');box.classList.remove('stale');
+    const txt=IMPROVED[tab];ta.value='';let i=0;const tm=setInterval(()=>{i+=14;ta.value=txt.slice(0,i);if(i>=txt.length){clearInterval(tm);box.querySelector('.prev').textContent=txt.split('\n')[0];}},16);
+    BASE[tab]=$(`[data-pe="${tab}"]`).value;toast('Prompt iyileştirildi · yerel 9B');
+  },1500);
+}
+
+/* =========================================================
+   Jobs (results filmstrip)
+   ========================================================= */
+const STAGES=['Sırada','Hazırlanıyor','Düşük çözünürlük','Yüksek çözünürlük','Çözülüyor / kaydediliyor'];
+const TAGCLS={Giydirme:'ink','Giydirme → Ref2VA':'ink',Ref2VA:'steel',I2VA:'steel',FL2VA:'steel',T2VA:'steel'};
+let JID=0;const JOBS=[];
+function jobHTML(j){
+  const vid=j.kind==='video';
+  const th=`<div class="job-th">${art(j.art)}${vid?`<span class="jt-play">${ic('play',9)}</span>`:''}${j.dur&&!j.running?`<span class="it-dur">${j.dur}</span>`:''}</div>`;
+  const top=`<div class="job-top"><span class="tag ${TAGCLS[j.tag]||''}">${j.tag}</span><span class="job-when">${j.when||'şimdi'}</span></div>`;
+  const meta=`<div class="job-mt">seed ${j.seed} · ${j.size}${j.dur?' · '+j.dur:''}</div>`;
+  if(j.running)return th+`<div class="job-bd">${top}<p class="job-pr one">${esc(j.prompt)}</p>${meta}<div class="job-stage"><b data-stage></b><span data-eta></span></div><div class="bar"><i></i></div></div>`;
+  const ctx=vid?`<button type="button" class="jb-txt" data-act="ext">${ic('extend',13)}Uzat</button>`:`<button type="button" class="jb-txt" data-act="tovid">${ic('toVideo',13)}Videoya çevir</button>`;
+  return th+`<div class="job-bd">${top}<p class="job-pr">${esc(j.prompt)}</p>${meta}<div class="job-act">${ctx}
+    <button type="button" class="jb" data-act="dl" title="İndir">${ic('download',15)}</button>
+    <button type="button" class="jb" data-act="lib" title="Kütüphaneye ekle">${ic('libAdd',15)}</button>
+    <button type="button" class="jb" data-act="reuse" title="Promptu yeniden kullan">${ic('reuse',15)}</button>
+    <button type="button" class="jb del" data-act="del" title="Sil">${ic('trash',15)}</button></div></div>`;
+}
+function addJob(j,append=false){
+  j.id=++JID;j.last=performance.now();j.stages=j.extend?[...STAGES,'(uzatma) birleştiriliyor']:STAGES;
+  const el=document.createElement('article');el.className='job'+(j.running?' running':'');el.dataset.job=j.id;el.dataset.kind=j.kind;el.innerHTML=jobHTML(j);j.el=el;
+  if(append){JOBS.push(j);$('#track').append(el);}else{JOBS.unshift(j);$('#track').prepend(el);$('#track').scrollTo({left:0,behavior:'smooth'});}
+  if(j.running)updJob(j);updCounts();return j;
+}
+function updJob(j){
+  const st=j.stages,idx=Math.min(st.length-1,Math.floor(j.p*st.length));
+  j.el.querySelector('[data-stage]').textContent=st[idx];
+  j.el.querySelector('[data-eta]').textContent=`kalan ${fmtT(j.total*(1-j.p))}`;
+  j.el.querySelector('.bar i').style.transform=`scaleX(${Math.max(.02,j.p)})`;
+}
+function updCounts(){const r=JOBS.filter(j=>j.running).length;$('#jobCount').textContent=JOBS.length;$('#runPill').style.display=r?'':'none';$('#runTxt').textContent=`${r} çalışıyor`;}
+setInterval(()=>{const now=performance.now();JOBS.filter(j=>j.running).forEach(j=>{const dt=(now-j.last)/1000;j.last=now;j.p=Math.min(1,j.p+dt*j.speed/j.total);updJob(j);if(j.p>=1){j.running=false;j.when='şimdi';j.el.classList.remove('running');j.el.innerHTML=jobHTML(j);updCounts();toast(`${j.tag} tamamlandı · Drive'a kaydedildi`);j.onDone&&j.onDone();}});},250);
+const rseed=()=>String(Math.floor(1e6+Math.random()*9e7));
+function go(tab){
+  $('#strip').classList.remove('collapsed');
+  const seedOf=t=>($(`[data-seed="${t}"]`)?.value)||rseed();
+  if(tab==='gorsel'){const m=S.g.mode==='Düzenle';addJob({tag:m?'Düzenle':'T2I',kind:'image',art:m?'satin':'necklace',prompt:$('[data-pe="gorsel"]').value,seed:seedOf('g'),size:`${S.g.size} · ${S.g.ar==='Otomatik'?'oto':S.g.ar}`,running:true,p:0,total:IMG_T[S.g.size]*1.1,speed:3});}
+  else if(tab==='video'){addJob({tag:vTask(),kind:'video',art:S.v.mode==='fl'?'studio':'rooftop',prompt:$('[data-pe="video"]').value,seed:seedOf('v'),size:`${S.v.res} · ${S.v.ar}`,dur:`0:${String(S.v.dur).padStart(2,'0')}`,running:true,p:0,total:vEta(S.v.res,S.v.dur,S.v.fast)+30,speed:8,extend:S.v.extend&&S.v.mode==='ref'});}
+  else if(tab==='giydirme'){const isV=S.t.out==='Video';const items=Object.values(S.t.slots).map(s=>ITEMS.get(s.item).name.replace(/\.\w+$/,''));
+    if(!S.t.model)return toast('Önce bir model görseli ekle');if(!items.length)return toast('En az bir ürün ekle');
+    addJob({tag:isV?'Giydirme → Ref2VA':'Giydirme',kind:isV?'video':'image',art:'tryon',prompt:`${ITEMS.get(S.t.model).name.replace(/\.\w+$/,'')} + ${items.join(', ')}${$('#tNote').value?' — '+$('#tNote').value:''}`,seed:rseed(),size:isV?`${S.t.res} · 9:16`:`${S.t.size} · 3:4`,dur:isV?`0:${String(S.t.dur).padStart(2,'0')}`:null,running:true,p:0,total:IMG_T[S.t.size]*1.8+(isV?vEta(S.t.res,S.t.dur):0),speed:6});}
+  else if(tab==='film'){runFilm();}
+}
+
+/* ---- Film production simulation ---- */
+let filmRunning=false;
+function runFilm(){
+  if(filmRunning)return toast('Üretim zaten sürüyor');
+  filmRunning=true;const shots=allShots();shots.forEach(s=>{s.status='wait';s.p=0;updShot(s);});
+  FRAMES.forEach(f=>f.ok=false);renderSB();
+  Object.assign(PST,{plan:'ok',char:'wait',ref:'wait',sb:'wait',vid:'wait',mix:'wait'});renderPipe();
+  addJob({tag:S.f.use==='Ref2VA'||!S.f.keys?'Ref2VA':'I2VA',kind:'video',art:'rooftop',prompt:'Film Ajanı · '+$('#fIdea').value,seed:rseed(),size:`${S.f.res} · ${S.f.ar}`,dur:`0:${String(S.f.dur).padStart(2,'0')}`,running:true,p:0,total:vEta(S.f.res,S.f.dur)+60,speed:9,extend:S.f.trans!=='Kesme'});
+  toast('Üretim başladı · '+(S.f.keys?'önce anahtar kareler':'doğrudan video çekimleri'));
+  const steps=[];const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  (async()=>{
+    if(S.f.char){PST.char='run';renderPipe();await wait(1400);PST.char='ok';renderPipe();}
+    for(const s of shots){s.status='prep';updShot(s);await wait(700);}
+    if(S.f.keys){PST.ref='run';renderPipe();for(const s of shots){s.status='frame';updShot(s);await wait(900);}
+      PST.ref='ok';renderPipe();
+      if(S.f.sb){PST.sb='hold';renderPipe();renderSB();if(!FRAMES.every(f=>f.ok)){toast('Storyboard onayı bekleniyor');await new Promise(r=>{window.__sbResolve=r;});}PST.sb='ok';renderPipe();}}
+    PST.vid='run';renderPipe();
+    for(const s of shots){s.status='vid';s.p=0;updShot(s);for(let k=1;k<=10;k++){await wait(220);s.p=k/10;updShot(s);}s.status='ok';updShot(s);renderPipe();}
+    PST.vid='ok';PST.mix='run';renderPipe();await wait(1500);PST.mix='ok';renderPipe();filmRunning=false;toast('Film hazır · 0:30 · Drive\'a kaydedildi');
+  })();
+}
+function checkSB(){if(FRAMES.every(f=>f.ok)&&window.__sbResolve){const r=window.__sbResolve;window.__sbResolve=null;r();}}
+
+/* =========================================================
+   Settings
+   ========================================================= */
+function buildSettings(){
+  const lrow=(key,name,file,val)=>`<div class="lrow"><div class="ln"><b>${name}</b><span>${file}</span></div>${rng('lora.'+key,0,2,.05,val,'dec')}<span class="lv" data-out="lora.${key}">${dec(val)}</span></div>`;
+  $('#setBody').innerHTML=`
+  <section class="ssec" id="s-prompt"><h3>${ic('sparkle',17)}Prompt iyileştirme sağlayıcısı</h3><p>İyileştir düğmesi bu sağlayıcıyı kullanır.</p>
+    <div class="provs">
+      <button type="button" class="prov on" data-prov="yerel"><span class="rad"></span><span class="pr-ic">${ic('chip',16)}</span><b>Yerel model</b><small>H3 resmi 9B · ComfyUI içinde · anahtar gerekmez</small></button>
+      <button type="button" class="prov" data-prov="gemini"><span class="rad"></span><span class="pr-ic">${ic('sparkle',16)}</span><b>Gemini</b><small>Google AI Studio API anahtarı ile</small></button>
+      <button type="button" class="prov" data-prov="openai"><span class="rad"></span><span class="pr-ic">${ic('link',16)}</span><b>OpenAI uyumlu uç nokta</b><small>OpenAI, OpenRouter, LM Studio, vLLM</small></button>
+    </div>
+    <div class="ppanel on" data-pp="yerel"><div class="fgrid">
+      <div class="full"><div class="flab">Model</div>${sel('set.lmodel',['H3 resmi 9B (ComfyUI içinde)','H3 resmi 9B · 4-bit (daha az VRAM)'],'H3 resmi 9B (ComfyUI içinde)')}</div>
+      <div><div class="flab">MTP</div>${seg('set.mtp',['Oto','Kapalı','2','3','4'],'Oto','sm')}</div>
+      <div><div class="flab">Maks. uzunluk ${out('set.maxlen','1024 token')}</div>${rng('set.maxlen',256,2048,128,1024,'tok')}</div>
+      <div class="full">${swrow('set.think','Düşünme modu','Daha yavaş, daha tutarlı yapı',true)}</div>
+    </div></div>
+    <div class="ppanel" data-pp="gemini"><div class="fgrid">
+      <div class="full"><div class="flab">API anahtarı</div><div class="rowc"><input class="inp mono" type="password" id="gemKey" placeholder="API anahtarını yapıştır" autocomplete="off"><button type="button" class="btn btn-soft" data-clearkey="gemKey" style="height:38px">Temizle</button></div></div>
+      <div class="full"><div class="flab">Model</div>${sel('set.gmodel',['gemini-2.5-flash','gemini-2.5-pro','gemini-2.5-flash-lite'],'gemini-2.5-flash')}</div>
+    </div><div class="verify"><button type="button" class="btn btn-ink" data-verify="gemKey" style="height:36px">Doğrula</button><span class="vstat"></span></div></div>
+    <div class="ppanel" data-pp="openai"><div class="fgrid">
+      <div class="full"><div class="flab">Uç nokta URL</div><input class="inp mono" id="oaUrl" value="https://openrouter.ai/api/v1"><div class="chips" style="margin-top:8px">${[['OpenAI','https://api.openai.com/v1'],['OpenRouter','https://openrouter.ai/api/v1'],['LM Studio','http://localhost:1234/v1'],['vLLM','http://localhost:8000/v1']].map(([n,u])=>`<button type="button" class="chip single ${n==='OpenRouter'?'on':''}" data-url="${u}" style="height:26px;font-size:11px">${n}</button>`).join('')}</div></div>
+      <div><div class="flab">API anahtarı</div><input class="inp mono" type="password" id="oaKey" placeholder="sk-…" autocomplete="off"></div>
+      <div><div class="flab">Model</div><input class="inp mono" value="qwen/qwen3-vl-32b-instruct"></div>
+    </div><div class="verify"><button type="button" class="btn btn-ink" data-verify="oaKey" style="height:36px">Doğrula</button><span class="vstat"></span></div></div>
+    <div class="shared">
+      <div><div class="flab">Sıcaklık ${out('set.temp','0,70')}</div>${rng('set.temp',0,1.5,.05,.7,'dec')}</div>
+      <div><div class="flab">top_p ${out('set.topp','0,90')}</div>${rng('set.topp',0,1,.05,.9,'dec')}</div>
+      <div><div class="flab">Referans görsel kenarı</div>${seg('set.edge',['512','768','1024'],'768','sm mono-l')}</div>
+    </div>
+    <span class="note">${ic('check',14)}Görsel sekmesinde de çalışır</span>
+  </section>
+  <section class="ssec" id="s-lora"><h3>${ic('layers',17)}LoRA grupları</h3><p>Video grafiğine uygulanan LoRA'lar ve güçleri.</p>
+    <div class="lgroup"><div class="lg-h"><b>Dram LoRA'ları</b><span class="tag ink">her zaman açık</span></div>
+      ${lrow('flex','pika_h3_flex_ref2va','Referans uyumu',1)}${lrow('stil','Stil LoRA','Dram stili',.35)}${lrow('turbo','turbo_v4','Hız',1)}</div>
+    <div class="lgroup"><div class="lg-h"><b>Aksiyon LoRA'ları</b><span class="tag steel">hareket yoğunluğuyla ölçeklenir</span><span class="spacer"></span><span class="mono faint" style="font-size:10.5px">Orta · ×0,60</span></div>
+      ${lrow('combat','H3_Combat_V2','Dövüş ve temas',.65)}${lrow('repair','Motion_Repair','Hareket düzeltme',.35)}${lrow('speed','H3_SPEED_slider','Hız kaydırıcı',2)}</div>
+  </section>
+  <section class="ssec" id="s-drive"><h3>${ic('cloud',17)}Depolama (Google Drive)</h3><p>Colab oturumu kapansa da çıktıların kalsın.</p>
+    <div class="srow"><div><div class="lbl">Çıktıları Drive'a kaydet</div><div class="sub">Her sonuç otomatik kaydedilir</div></div>${sw('set.drOut',true)}</div>
+    <div class="srow"><div><div class="lbl">Modelleri Drive'a yedekle ve oradan kullan</div><div class="sub">~60 GB Drive alanı gerekir · sonraki açılışlar hızlanır</div></div>${sw('set.drModels',false)}</div>
+    <div class="srow"><div><div class="lbl">API anahtarlarını Drive'a kaydet</div><div class="sub">Yeni oturumlarda yeniden girmen gerekmez</div></div>${sw('set.drKeys',false)}</div>
+    <div class="srow"><div><div class="lbl">Kayıt klasörü</div></div><span class="path">${ic('folder',15)}Drive'ım/H3Studio</span></div>
+  </section>
+  <section class="ssec" id="s-conn"><h3>${ic('link',17)}Bağlantı</h3><p>Studio, aynı Colab'daki ComfyUI sunucusuna bağlanır.</p>
+    <div class="fgrid"><div class="full"><div class="flab">ComfyUI adresi <span class="mono faint" style="font-weight:500">bağlı · 38 ms</span></div><div class="rowc"><input class="inp mono" value="http://127.0.0.1:8188"><button type="button" class="btn btn-soft" id="testConn" style="height:38px">Test et</button></div></div></div>
+    <div style="margin-top:14px"><a class="a-link" href="http://127.0.0.1:8188" target="_blank" rel="noopener">ComfyUI arayüzünü aç ${ic('ext',14)}</a></div>
+  </section>`;
+}
+function openSettings(){$('#settings').classList.add('open');$('#settings').setAttribute('aria-hidden','false');}
+function closeSettings(back=true){$('#settings').classList.remove('open');$('#settings').setAttribute('aria-hidden','true');if(back)nav(S.tab);}
+
+/* =========================================================
+   Tabs & routing
+   ========================================================= */
+const TABS=['gorsel','video','giydirme','film','projeler'];
+const SUB={gorsel:'Görsel · P-H3-Image',video:'Video · MiniMax H3',giydirme:'Giydirme · P-H3-Image',film:'Film Ajanı · plan + üretim hattı',projeler:'Projeler'};
+function setTab(t){
+  S.tab=t;document.body.dataset.tab=t;
+  $$('.rbtn[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $$('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===t));
+  $$('.ipane').forEach(p=>p.classList.toggle('on',p.dataset.ip===t));
+  $('#inspSub').textContent=SUB[t];moveInd();
+  if(!S.stripUser)$('#strip').classList.toggle('collapsed',t==='film');
+}
+function moveInd(){const b=$(`.rbtn[data-tab="${S.tab}"]`);if(b)$('#railInd').style.transform=`translateY(${b.offsetTop}px)`;}
+function nav(h){try{history.pushState(null,'','#'+h);}catch(_){}route(h);}function route(force){
+  const h=typeof force==='string'?force:decodeURIComponent(location.hash.slice(1));
+  if(h==='ayarlar'){if(!document.body.dataset.tabSet){setTab(S.tab);document.body.dataset.tabSet=1;}openSettings();return;}
+  closeSettings(false);
+  if(h==='giydirme-video'){setTab('giydirme');setSeg('t.out','Video');}
+  else if(h==='film-tam'){setTab('film');setSw('f.keys',true);setSw('f.sb',true);setSw('f.char',true);}
+  else setTab(TABS.includes(h)?h:'giydirme');
+  document.body.dataset.tabSet=1;
+}
+
+/* =========================================================
+   Toast
+   ========================================================= */
+let tT;function toast(m){const t=$('#toast');t.querySelector('span').textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* =========================================================
+   Events (delegated)
+   ========================================================= */
+document.addEventListener('click',e=>{
+  const T=e.target;let el;
+  if(!T.closest('.sel'))$$('.sel.open').forEach(s=>s.classList.remove('open'));
+  if(el=T.closest('.rbtn[data-tab]')){nav(el.dataset.tab);return;}
+  if(T.closest('#openSettings,#openSettings2')){nav('ayarlar');return;}
+  if(T.closest('[data-close-set]')||T.id==='settings'){closeSettings();return;}
+  if(T.closest('#saveSet')){closeSettings();toast('Ayarlar kaydedildi');return;}
+  if(el=T.closest('.seg button')){const s=el.parentElement;if(s.classList.contains('dis'))return;const bs=[...s.querySelectorAll('button')];const i=bs.indexOf(el);bs.forEach(b=>b.classList.toggle('on',b===el));s.style.setProperty('--i',i);setKey(s.dataset.key,el.dataset.v);return;}
+  if(el=T.closest('.sw')){if(el.disabled)return;const on=el.getAttribute('aria-checked')!=='true';el.setAttribute('aria-checked',on);setKey(el.dataset.key,on);return;}
+  if(el=T.closest('.sel-btn')){const s=el.parentElement;const o=s.classList.contains('open');$$('.sel.open').forEach(x=>x.classList.remove('open'));s.classList.toggle('open',!o);return;}
+  if(el=T.closest('.sel-opt')){const s=el.closest('.sel');s.querySelectorAll('.sel-opt').forEach(o=>o.classList.toggle('on',o===el));s.querySelector('.sel-v').textContent=el.dataset.v;s.classList.remove('open');setKey(s.dataset.key,el.dataset.v);return;}
+  if(el=T.closest('.ar button')){const g=el.parentElement;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));setKey(g.dataset.ar,el.dataset.v);return;}
+  if(el=T.closest('[data-keep]')){const k=el.dataset.keep;S.t.keep[k]=!S.t.keep[k];el.classList.toggle('on',S.t.keep[k]);refresh();return;}
+  if(el=T.closest('[data-single] .chip')){const g=el.parentElement;g.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));setKey(g.dataset.single,el.dataset.v);return;}
+  if(el=T.closest('[data-rand]')){const i=$(`[data-seed="${el.dataset.rand}"]`);i.value=rseed();return;}
+  if(el=T.closest('.vmode')){setVMode(el.dataset.vmode);return;}
+  if(el=T.closest('[data-extend]')){S.v.extend=!S.v.extend;renderV();refresh();toast(S.v.extend?'Video 1 uzatılacak · ilk 0,9 sn ek yeri':'Uzatma kapatıldı');return;}
+  if(el=T.closest('[data-imptoggle]')){(el.closest('.impbox')).classList.toggle('open');return;}
+  if(el=T.closest('[data-improve]')){improve(el.dataset.improve);return;}
+  if(el=T.closest('[data-go]')){go(el.dataset.go);return;}
+  if(el=T.closest('[data-clear]')){e.stopPropagation();clearCode(el.dataset.clear);return;}
+  if(el=T.closest('[data-src]')){const s=S.t.slots[el.dataset.src];s.src=s.src==='ürün görseli'?'giyilmiş fotoğraf':'ürün görseli';renderT();return;}
+  if(el=T.closest('[data-fill]')){const k=el.dataset.fill;const lib={elbise:'elbise',ayakkabi:'ayakkabi',taki:'kolye'}[k];let id=lib;
+    if(!id){id='gen_'+k;if(!ITEMS.has(id))ITEMS.set(id,{id,name:GEN[k],kind:'image',art:'ico-'+TCATS.find(c=>c.k===k).ic,meta:'ürün görseli'});}
+    place('t:'+k,id,true);toast(`${TCATS.find(c=>c.k===k).l}: ${ITEMS.get(id).name}`);return;}
+  if(el=T.closest('.rslot:not(.filled),.fl-slot:not(.filled)')){const code=el.dataset.drop;const need=NEED[code.split(':')[0]];const cand=S.lib.order.map(i=>ITEMS.get(i)).find(i=>i.kind===need&&!usedIds().has(i.id))||S.lib.order.map(i=>ITEMS.get(i)).find(i=>i.kind===need);if(cand)place(code,cand.id);return;}
+  if(el=T.closest('#tModelSwap')){const order=['ayse','studio'];S.t.model=S.t.model==='ayse'?'ayse':'ayse';toast('Model değiştir: kütüphaneden bir portre sürükle');return;}
+  if(T.closest('#tModelClear')){S.t.model=null;renderT();renderLib();toast('Model kaldırıldı');return;}
+  if(T.closest('#tModel')&&!S.t.model){place('model','ayse');return;}
+  if(T.closest('#tClearAll')){S.t.slots={};renderT();renderLib();toast('Ürünler temizlendi');return;}
+  if(el=T.closest('[data-ref]')){e.stopPropagation();addRef(el.dataset.ref);return;}
+  if(el=T.closest('[data-folder]')){S.lib.folder=el.dataset.folder||null;renderLib();return;}
+  if(T.closest('#newFolder')){const n=`Yeni klasör ${S.lib.folders.length-1}`;S.lib.folders.push(n);S.lib.folder=null;renderLib();toast(`“${n}” oluşturuldu`);return;}
+  if(T.closest('#uploadBtn')){$('#fileInp').click();return;}
+  if(T.closest('#libToggle')){document.body.classList.toggle('lib-flip');$('#libToggle').classList.toggle('on');return;}
+  if(T.closest('#colBtn')){S.stripUser=true;$('#strip').classList.toggle('collapsed');return;}
+  if(el=T.closest('[data-gact]')){if(el.dataset.gact==='tovid'){nav('video');setVMode('fl');S.fl[0]='elbise';renderV();toast('İlk kare olarak eklendi · FL2VA');}else toast('İndiriliyor · h3_duzenle_1188204.png');return;}
+  if(el=T.closest('.variants button')){$$('.variants button').forEach(b=>b.classList.toggle('on',b===el));$('#gFrame').innerHTML=art(el.dataset.art);return;}
+  if(el=T.closest('[data-act]')){jobAct(el.dataset.act,JOBS.find(j=>j.id===+el.closest('.job').dataset.job));return;}
+  // Film Ajanı
+  if(el=T.closest('.tpl')){setTpl(el.dataset.tpl);return;}
+  if(el=T.closest('[data-done]')){const sc=SCENES.find(s=>s.n===+el.dataset.done);sc.done=!sc.done;renderScenes();return;}
+  if(el=T.closest('[data-copy]')){const sh=allShots().find(s=>s.id===el.dataset.copy);const txt=`${$('#prefixTa').value}\n\nCharacters: ${sh.chars}\nScene: ${sh.scene}\n${sh.cuts.map((c,i)=>`CUT ${i+1}: ${c.join(', ')}`).join('\n')}`;navigator.clipboard?.writeText(txt).catch(()=>{});toast(`Prompt ${sh.id} kopyalandı`);return;}
+  if(T.closest('#copyAll')){toast('3 prompt kopyalandı');return;}
+  if(el=T.closest('[data-approve]')){FRAMES.find(f=>f.id===el.dataset.approve).ok=true;renderSB();checkSB();return;}
+  if(T.closest('#approveAll')){FRAMES.forEach(f=>f.ok=true);renderSB();checkSB();toast('Tüm kareler onaylandı');return;}
+  if(el=T.closest('[data-regen]')){const f=FRAMES.find(x=>x.id===el.dataset.regen);const card=el.closest('.sbf');card.classList.add('busy');setTimeout(()=>{f.alt=!f.alt;f.ok=false;renderSB();toast(`Kare ${f.id} yeniden üretildi`);},1300);return;}
+  if(T.closest('#sbOpen')){nav('film');$('[data-ip="film"] .ib').scrollTo({top:620,behavior:'smooth'});return;}
+  if(T.closest('#planBtn')){PST.plan='run';renderPipe();$('#scenes').style.opacity=.4;setTimeout(()=>{PST.plan='ok';renderPipe();$('#scenes').style.opacity=1;renderScenes();toast(S.f.tpl==='def'?'Plan hazır · 4 bölüm':'Plan hazır · 2 sahne · 3 çekim');},1300);return;}
+  if(T.closest('#reviseBtn')){const v=$('#reviseInp').value.trim()||'2b’de taksici konuşmasın';const s=allShots().find(x=>x.id==='2b');s.status='prep';updShot(s);$('#reviseInp').value='';setTimeout(()=>toast(`Plan güncellendi: “${v}”`),400);return;}
+  if(T.closest('#newProj,#newProj2')){PROJ.unshift({type:'Dizi',name:'Adsız proje',meta:'0 bölüm · 0 klip',arts:['studio','portrait','city'],upd:'şimdi'});renderProj();nav('projeler');toast('Yeni proje oluşturuldu');return;}
+  // Settings
+  if(el=T.closest('.prov')){setKey('set.provider',el.dataset.prov);return;}
+  if(el=T.closest('[data-go-sec]')){const s=$('#'+el.dataset.goSec);$('#setBody').scrollTo({top:s.offsetTop-8,behavior:'smooth'});return;}
+  if(el=T.closest('[data-clearkey]')){$('#'+el.dataset.clearkey).value='';toast('Anahtar temizlendi');return;}
+  if(el=T.closest('[data-verify]')){const st=el.nextElementSibling;const k=$('#'+el.dataset.verify).value;st.className='vstat';st.innerHTML=ic('spinner',13)+'Doğrulanıyor…';st.querySelector('.i').style.animation='spin 1s linear infinite';setTimeout(()=>{if(!k){st.innerHTML=ic('info',13)+'Önce API anahtarını gir';}else{st.className='vstat ok';st.innerHTML=ic('check',13)+'Bağlantı doğrulandı · 412 ms';}},1100);return;}
+  if(el=T.closest('[data-url]')){$('#oaUrl').value=el.dataset.url;el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));return;}
+  if(T.closest('#testConn')){toast('ComfyUI yanıt verdi · 38 ms');return;}
+});
+function jobAct(a,j){
+  if(!j)return;
+  if(a==='dl')toast(`İndiriliyor · h3_${j.tag.toLowerCase().replace(/\W+/g,'')}_${j.seed}.${j.kind==='video'?'mp4':'png'}`);
+  else if(a==='lib'){const id='job'+j.id;if(!ITEMS.has(id)){addItem({id,name:`h3_${j.tag.toLowerCase().replace(/\W+/g,'')}_${j.seed}.${j.kind==='video'?'mp4':'png'}`,kind:j.kind,art:j.art,dur:j.dur,meta:j.size});}toast('Kütüphaneye eklendi');}
+  else if(a==='reuse'){const tab=j.kind==='video'&&!j.tag.startsWith('Giydirme')?'video':j.tag.startsWith('Giydirme')?'giydirme':'gorsel';nav(tab);if(tab==='giydirme'){$('#tNote').value=j.prompt.split(' — ')[1]||'';}else{const ta=$(`[data-pe="${tab}"]`);ta.value=j.prompt;ta.dispatchEvent(new Event('input'));}toast('Prompt yeniden kullanılıyor');}
+  else if(a==='tovid'){const id='job'+j.id;if(!ITEMS.has(id))addItem({id,name:`h3_${j.seed}.png`,kind:'image',art:j.art,meta:j.size});nav('video');setVMode('fl');S.fl[0]=id;renderV();renderLib();toast('İlk kare olarak eklendi');}
+  else if(a==='ext'){const id='job'+j.id;if(!ITEMS.has(id))addItem({id,name:`h3_${j.seed}.mp4`,kind:'video',art:j.art,dur:j.dur,meta:j.size});nav('video');setVMode('ref');S.vRefs.vid[0]=id;S.v.extend=true;renderV();renderLib();refresh();toast('Uzatma için Video 1 olarak eklendi');}
+  else if(a==='del'){j.el.classList.add('out');setTimeout(()=>{j.el.remove();JOBS.splice(JOBS.indexOf(j),1);updCounts();},300);}
+}
+document.addEventListener('input',e=>{
+  const r=e.target;
+  if(r.matches('.rng')){syncRange(r);setKey(r.dataset.key,+r.value);if(r.dataset.key==='f.dur'&&S.f.tpl==='def'&&+r.value>60){r.value=60;syncRange(r);}}
+  if(r.id==='fIdea')renderF();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if($('#settings').classList.contains('open'))closeSettings();$$('.sel.open').forEach(s=>s.classList.remove('open'));}
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){const p=e.target.closest('.pane');if(p)go(p.dataset.pane);}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.slot[data-fill]')){e.preventDefault();e.target.click();}
+});
+/* Drag and drop: library → slots / trays; OS files → library */
+document.addEventListener('dragstart',e=>{const it=e.target.closest&&e.target.closest('.it');if(it){e.dataTransfer.setData('text/plain',it.dataset.item);e.dataTransfer.effectAllowed='copy';}});
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('[data-drop],#dropZone');if(d){e.preventDefault();$$('.over').forEach(o=>o!==d&&o.classList.remove('over'));d.classList.add('over');}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('[data-drop],#dropZone');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over');});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-drop],#dropZone');$$('.over').forEach(o=>o.classList.remove('over'));if(!d)return;e.preventDefault();
+  if(e.dataTransfer.files.length){addFiles(e.dataTransfer.files);return;}
+  const id=e.dataTransfer.getData('text/plain');if(id&&d.dataset.drop)place(d.dataset.drop,id);});
+let UP=0;
+function addFiles(files){[...files].forEach(f=>{const kind=f.type.startsWith('video')?'video':f.type.startsWith('audio')?'audio':'image';addItem({id:'up'+(++UP),name:f.name,kind,art:kind==='audio'?'wave':kind==='video'?'runway':'studio',dur:kind==='image'?null:'0:—',meta:`${(f.size/1048576).toFixed(1).replace('.',',')} MB`});});toast(`${files.length} dosya yüklendi`);}
+$('#fileInp').addEventListener('change',e=>{if(e.target.files.length)addFiles(e.target.files);e.target.value='';});
+$('#setBody').addEventListener('scroll',e=>{const b=e.target;let cur='s-prompt';$$('.ssec',b).forEach(sec=>{if(sec.offsetTop-40<=b.scrollTop)cur=sec.id;});if(b.scrollTop+b.clientHeight>=b.scrollHeight-4)cur='s-conn';$$('.dn').forEach(d=>d.classList.toggle('on',d.dataset.goSec===cur));});
+
+/* =========================================================
+   Init
+   ========================================================= */
+hydrateIcons();
+$('#libFilterWrap').innerHTML=seg('lib.filter',['Tümü','Görsel','Video','Ses'],'Tümü','sm');
+$('#gModeSeg').innerHTML=seg('g.mode',['Metinden görsel','Düzenle'],S.g.mode);
+$('#tOutSeg').innerHTML=seg('t.out',[{v:'Görsel',ic:'image',s:'P-H3-Image',hl:1},{v:'Video',ic:'video',s:'+ H3 hareket',hl:1}],S.t.out,'hero');
+$('#flSeg').innerHTML=seg('v.fl',['İlk kare','Son kare','İkisi'],S.v.fl);
+$('#resFilter').innerHTML=seg('res.filter',['Tümü','Görsel','Video'],'Tümü','sm');
+$('[data-cmp="gorsel"]').innerHTML=composer('gorsel',SAMPLE_G,'Görsel oluştur','image');
+$('[data-cmp="video"]').innerHTML=composer('video',SAMPLE_V,'Video oluştur','video');
+$('#figWrap').innerHTML=figureSVG(true);
+$('#gFrame').innerHTML=art('satin');
+
+$('#prefixPrev').textContent=$('#prefixTa').value.split('\n')[0];
+buildInspectors();buildSettings();
+$$('.pe-ta').forEach(bindPE);
+renderLib();renderG();renderV();renderT();renderScenes();renderSB();renderF();renderProj();
+document.body.classList.remove('t-video');
+addJob({tag:'Giydirme',kind:'image',art:'tryon',prompt:'model_ayse + elbise_saten_siyah, kolye_ince_zincir, ayakkabi_stiletto',seed:'73019284',size:'2K · 3:4',running:true,p:.62,total:262,speed:1},true);
+addJob({tag:'Ref2VA',kind:'video',art:'rooftop',prompt:SAMPLE_V,seed:'48213907',size:'1080P · 9:16',dur:'0:10',when:'4 dk önce'},true);
+addJob({tag:'Düzenle',kind:'image',art:'satin',prompt:SAMPLE_G,seed:'1188204',size:'2K · 3:4',when:'12 dk önce'},true);
+addJob({tag:'T2I',kind:'image',art:'necklace',prompt:'Beyaz stüdyoda ince zincir kolye, makro çekim, yumuşak üst ışık',seed:'90551736',size:'1.6K · 1:1',when:'28 dk önce'},true);
+addJob({tag:'FL2VA',kind:'video',art:'runway',prompt:'Podyumda yürüyüş; ilk kare stüdyo, son kare yakın plan',seed:'3370412',size:'720P · 9:16',dur:'0:08',when:'1 sa önce'},true);
+HOOK['g.mode'](S.g.mode);
+renderPipe();refresh();
+window.addEventListener('hashchange',route);window.addEventListener('resize',moveInd);
+route();
+if(document.fonts)document.fonts.ready.then(moveInd);
+</script>
+</body>
+</html>

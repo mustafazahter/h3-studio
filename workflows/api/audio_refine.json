@@ -1,0 +1,54 @@
+{
+ "la": {
+  "class_type": "LoadAudio",
+  "inputs": {
+   "audio": "h3s_example_audio.flac"
+  }
+ },
+ "ap_sr": {
+  "class_type": "EgregoraAudioUpscaler",
+  "inputs": {
+   "audio": [
+    "la",
+    0
+   ],
+   "lowpass_input": false,
+   "output_sr": "48000"
+  }
+ },
+ "ap_dn": {
+  "class_type": "Egregora_DeepFilterNet_Denoise",
+  "inputs": {
+   "audio": [
+    "ap_sr",
+    0
+   ],
+   "dfn_model": "DeepFilterNet3",
+   "device": "auto",
+   "use_postfilter": false,
+   "limit_ceiling": true,
+   "stereo_mode": "per_channel",
+   "frame_ms": 20,
+   "strength": 0.65,
+   "mix_curve": "equal_power",
+   "adaptive_vad_source": "rms",
+   "adaptive_mode": "more_on_noise",
+   "adaptive_amount": 0.45,
+   "vad_threshold": 0.9,
+   "vad_smooth_ms": 60,
+   "post_gain_db": 0.0,
+   "ceiling": 0.98
+  }
+ },
+ "sa": {
+  "class_type": "SaveAudioAdvanced",
+  "inputs": {
+   "audio": [
+    "ap_dn",
+    0
+   ],
+   "filename_prefix": "H3Studio/audio",
+   "format": "flac"
+  }
+ }
+}

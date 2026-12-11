@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H3 Studio — Graphite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{
+  --page:#131416;
+  --g0:#18191C; --g1:#1C1D20; --g2:#212226; --g3:#27282C; --g4:#2E3034; --g5:#383A3F;
+  --well:#121315;
+  --line:rgba(255,255,255,.06); --line2:rgba(255,255,255,.09); --line3:rgba(255,255,255,.14);
+  --t1:#E8EAEC; --t2:#B0B4BA; --t3:#7C8087; --t4:#575A60; --t5:#3E4045;
+  --plat:#C9CDD2;
+  --mint:#7FE0C6; --mint-d:rgba(127,224,198,.14); --mint-l:rgba(127,224,198,.38);
+  --ease:cubic-bezier(.32,.72,0,1);
+  --sans:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --body:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--page);color:var(--t1);font:400 13px/1.5 var(--body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+::selection{background:rgba(127,224,198,.25)}
+.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.s{width:14px;height:14px}.ic.l{width:18px;height:18px}
+.mono{font-family:var(--mono);font-feature-settings:"zero" 0,"tnum" 1}
+.lbl{font:500 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--t3)}
+.lbl.dim{color:var(--t4)}
+.hint{font-size:11.5px;color:var(--t3);line-height:1.45}
+.hint .mono{font-size:11px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#2A2B30;border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+[hidden]{display:none!important}
+
+/* ---------- App frame ---------- */
+.app{height:100vh;display:grid;grid-template-rows:60px minmax(0,1fr) 28px}
+.top{display:flex;align-items:center;gap:22px;padding:0 16px 0 20px;border-bottom:1px solid rgba(0,0,0,.45);box-shadow:0 1px 0 var(--line);background:linear-gradient(180deg,#1B1C1F,#17181A)}
+.brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap;min-width:228px}
+.brand .h3{font:600 19px/1 var(--sans);letter-spacing:-.02em}
+.brand .h3 sup{font:500 9px var(--mono);color:var(--t3);margin-left:2px;vertical-align:8px}
+.brand .st{font:500 10.5px/1 var(--sans);letter-spacing:.32em;color:var(--t2);text-transform:uppercase}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.045)}
+.tab{position:relative;display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;font:500 12.5px/1 var(--sans);color:var(--t3);transition:color .3s var(--ease),background .3s var(--ease)}
+.tab .n{font:400 10px var(--mono);color:var(--t5);transition:color .3s var(--ease)}
+.tab:hover{color:var(--t2)}
+.tab[aria-selected=true]{color:var(--t1);background:linear-gradient(180deg,#34363B,#2A2C30);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.35)}
+.tab[aria-selected=true] .n{color:var(--mint)}
+.tab .new{font:500 8.5px/1 var(--sans);letter-spacing:.14em;color:var(--mint);border:1px solid var(--mint-l);border-radius:4px;padding:2px 4px 2px 5px}
+.top .sp{flex:1}
+.pill{display:flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:8px;background:var(--g1);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.03);font:500 11.5px/1 var(--sans);color:var(--t2);white-space:nowrap}
+.pill .mono{font-size:11px;color:var(--t1)}
+.led{width:6px;height:6px;border-radius:50%;background:#34363A;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);flex:none}
+.led.on{background:var(--mint);box-shadow:0 0 0 2px rgba(127,224,198,.12),0 0 8px rgba(127,224,198,.55)}
+.led.pulse{animation:pulse 1.8s var(--ease) infinite}
+.led.plat{background:var(--plat);box-shadow:0 0 6px rgba(201,205,210,.4)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.vram{width:34px;height:4px;border-radius:2px;background:#0F1012;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);overflow:hidden}
+.vram i{display:block;height:100%;width:74%;background:var(--plat);opacity:.7}
+.ib{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--t2);transition:background .25s var(--ease),color .25s var(--ease)}
+.ib:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+.ib.plate{background:linear-gradient(180deg,#2B2D31,#25262A);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.45),0 2px 4px rgba(0,0,0,.3)}
+.ib.plate:hover{background:linear-gradient(180deg,#313338,#2A2B2F)}
+.ib.sm{width:26px;height:26px;border-radius:7px}
+
+.ws{display:grid;grid-template-columns:272px minmax(0,1fr) 336px;gap:12px;padding:12px;min-height:0}
+.status{display:flex;align-items:center;gap:18px;padding:0 18px;border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 var(--line);background:#161719;font:400 10.5px/1 var(--mono);color:var(--t4);white-space:nowrap;overflow:hidden}
+.status b{font-weight:400;color:var(--t2)}
+.status .sp{flex:1}
+.status .s-i{display:flex;align-items:center;gap:7px}
+
+/* ---------- Tiles ---------- */
+.tile{position:relative;background:linear-gradient(180deg,#202125,#1C1D20);border:1px solid rgba(255,255,255,.05);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 1px 0 rgba(0,0,0,.35),0 18px 40px -24px rgba(0,0,0,.7);min-width:0}
+.th{display:flex;align-items:center;gap:10px;padding:14px 16px 13px;border-bottom:1px solid rgba(0,0,0,.35);box-shadow:0 1px 0 var(--line)}
+.th .tt{font:500 13px/1 var(--sans);letter-spacing:-.005em;color:var(--t1)}
+.th .ix{font:400 10px/1 var(--mono);color:var(--t4)}
+.th .sp{flex:1}
+.tb{padding:16px}
+.mod{padding:16px 16px 18px;border-top:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 var(--line)}
+.mod:first-child{border-top:0;box-shadow:none}
+.mod-h{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.mod-h .ix{font:400 9.5px var(--mono);color:var(--t5)}
+.mod-h .sp{flex:1}
+.row{display:flex;align-items:center;gap:10px}
+.field{display:flex;flex-direction:column;gap:9px}
+.field+.field{margin-top:16px}
+.fl{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.fl .k{font:500 12px/1.2 var(--sans);color:var(--t2)}
+
+/* ---------- Controls ---------- */
+/* segmented: outer tray + inner plates */
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:9px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.045)}
+.seg.full{display:flex}
+.seg.full>button{flex:1}
+.seg>button{position:relative;min-height:28px;padding:0 10px;border-radius:6px;font:500 11.5px/1 var(--sans);color:var(--t3);white-space:nowrap;transition:color .25s var(--ease),background .25s var(--ease),box-shadow .25s var(--ease)}
+.seg>button.m{font:400 11px/1 var(--mono)}
+.seg>button:hover{color:var(--t2)}
+.seg>button[aria-pressed=true]{color:var(--t1);background:linear-gradient(180deg,#36383D,#2B2D31);box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 1px 2px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4)}
+.seg>button[disabled]{opacity:.35;cursor:not-allowed}
+/* keypad grid variant */
+.pad{display:grid;gap:3px;padding:3px;border-radius:10px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.045)}
+.pad>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:6px 4px;border-radius:7px;font:400 11px/1 var(--mono);color:var(--t3);background:linear-gradient(180deg,#1E1F22,#1A1B1E);box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 0 0 1px rgba(0,0,0,.35);transition:color .25s var(--ease),background .25s var(--ease)}
+.pad>button .s{font:500 9.5px/1 var(--sans);letter-spacing:.06em;color:var(--t4)}
+.pad>button:hover{color:var(--t2)}
+.pad>button[aria-pressed=true]{color:var(--t1);background:linear-gradient(180deg,#383A3F,#2C2E32);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 3px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.45)}
+.pad>button[aria-pressed=true] .s{color:var(--t3)}
+.pad>button.sm{min-height:34px}
+.ar{display:block;border:1.25px solid currentColor;border-radius:2px;opacity:.8}
+.pad>button[aria-pressed=true] .ar{border-color:var(--mint);opacity:1}
+.pad .wide{grid-column:span 2;flex-direction:row;gap:8px;font:500 11.5px/1 var(--sans)}
+
+/* switch */
+.sw{position:relative;width:40px;height:22px;border-radius:12px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05);flex:none;transition:background .3s var(--ease)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:5px;background:linear-gradient(180deg,#4A4C52,#323439);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.6);transition:transform .35s var(--ease)}
+.sw::before{content:"";position:absolute;top:10px;left:10px;width:2px;height:2px;border-radius:50%;background:transparent;z-index:1;transition:transform .35s var(--ease),background .3s var(--ease),box-shadow .3s}
+.sw[aria-checked=true]{background:rgba(127,224,198,.13)}
+.sw[aria-checked=true]::after{transform:translateX(18px)}
+.sw[aria-checked=true]::before{transform:translateX(18px);background:var(--mint);box-shadow:0 0 6px var(--mint)}
+.sw[aria-disabled=true]{opacity:.35;cursor:not-allowed}
+.swrow{display:flex;align-items:flex-start;gap:12px}
+.swrow .tx{flex:1;min-width:0}
+.swrow .tx .k{display:flex;align-items:center;gap:7px;font:500 12px/1.25 var(--sans);color:var(--t1)}
+.swrow .tx .hint{margin-top:3px}
+.swrow+.swrow{margin-top:14px}
+
+/* fader */
+.fd{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0;cursor:pointer;--p:50%}
+.fd::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(201,205,210,.62) 0 var(--p),#0E0F11 var(--p));box-shadow:inset 0 1px 1px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05)}
+.fd::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-9px;border-radius:4px;border:1px solid #0D0E10;background:linear-gradient(90deg,transparent 6px,rgba(255,255,255,.55) 6px 7px,transparent 7px),linear-gradient(180deg,#53555B,#2E3035);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 5px rgba(0,0,0,.55)}
+.fd::-moz-range-track{height:4px;border-radius:2px;background:#0E0F11}
+.fd::-moz-range-progress{height:4px;border-radius:2px;background:rgba(201,205,210,.62)}
+.fd::-moz-range-thumb{width:12px;height:20px;border-radius:4px;border:1px solid #0D0E10;background:linear-gradient(180deg,#53555B,#2E3035)}
+.fd:focus-visible{outline:none}
+.fd:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(127,224,198,.25),0 2px 5px rgba(0,0,0,.55)}
+.scale{display:flex;justify-content:space-between;margin:2px 7px 0;font:400 9.5px/1 var(--mono);color:var(--t5)}
+.ticks{height:5px;margin:0 7px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px calc(100%/12));}
+.ro{display:inline-flex;align-items:baseline;gap:3px;min-width:58px;justify-content:flex-end;padding:5px 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.04);font:500 12px/1 var(--mono);color:var(--t1)}
+.ro small{font-size:10px;color:var(--t3)}
+
+/* knob */
+.knobwrap{display:flex;align-items:center;gap:16px}
+.knob{position:relative;width:76px;height:76px;flex:none;border-radius:50%;cursor:ns-resize;touch-action:none;outline:none}
+.knob .tk{position:absolute;left:50%;top:50%;width:1px;height:5px;margin-left:-.5px;background:rgba(255,255,255,.16);transform-origin:50% 0}
+.knob .tk.on{background:var(--plat)}
+.knob .tk.maj{height:7px}
+.knob .cap{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#45474D,#2A2C30 62%,#222327);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.4),0 0 0 1px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.5),0 0 0 4px #17181B}
+.knob .cap::before{content:"";position:absolute;inset:7px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.035) 0 3deg,transparent 3deg 6deg);}
+.knob .ptr{position:absolute;inset:0;transition:transform .12s linear}
+.knob .ptr::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:9px;margin-left:-1.5px;border-radius:2px;background:var(--mint);box-shadow:0 0 6px rgba(127,224,198,.6)}
+.knob:focus-visible .cap{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px rgba(0,0,0,.6),0 0 0 4px #17181B,0 0 0 6px rgba(127,224,198,.25)}
+.knob-ro{display:flex;flex-direction:column;gap:6px}
+.knob-ro .big{font:500 26px/1 var(--mono);letter-spacing:-.02em;color:var(--t1)}
+.knob-ro .big small{font-size:12px;color:var(--t3);margin-left:4px}
+
+/* text inputs */
+.in{width:100%;height:36px;padding:0 11px;border-radius:8px;background:var(--well);border:1px solid rgba(255,255,255,.05);box-shadow:inset 0 1px 2px rgba(0,0,0,.55);color:var(--t1);font:400 12.5px var(--body);outline:none;transition:border-color .25s var(--ease)}
+.in.mono{font:400 12px var(--mono)}
+.in::placeholder{color:var(--t4)}
+.in:focus{border-color:rgba(255,255,255,.16)}
+.inrow{display:flex;gap:6px}
+.inrow .in{flex:1}
+
+/* dropdown */
+.dd{position:relative}
+.dd-btn{width:100%;height:36px;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-radius:8px;background:linear-gradient(180deg,#2A2C30,#242529);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3);font:500 12px var(--sans);color:var(--t1);text-align:left}
+.dd-btn .v{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-btn .ic{color:var(--t3);transition:transform .3s var(--ease)}
+.dd.open .dd-btn .ic{transform:rotate(180deg)}
+.dd-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);margin:0;padding:5px;list-style:none;border-radius:10px;background:#26272B;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.55),0 18px 40px -8px rgba(0,0,0,.7);opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top;pointer-events:none;transition:opacity .22s var(--ease),transform .3s var(--ease);max-height:260px;overflow:auto}
+.dd.open .dd-list{opacity:1;transform:none;pointer-events:auto}
+.dd-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;font:500 12px var(--sans);color:var(--t2);cursor:pointer}
+.dd-list li:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+.dd-list li .led{opacity:0}
+.dd-list li[aria-selected=true]{color:var(--t1)}
+.dd-list li[aria-selected=true] .led{opacity:1}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 12px;border-radius:8px;background:linear-gradient(180deg,#2D2F33,#26272B);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3);font:500 12px/1 var(--sans);color:var(--t1);white-space:nowrap;transition:background .25s var(--ease),transform .2s var(--ease)}
+.btn:hover{background:linear-gradient(180deg,#33353A,#2A2C30)}
+.btn:active{transform:translateY(1px)}
+.btn.sm{height:26px;padding:0 9px;font-size:11px;border-radius:7px}
+.btn.ghost{background:none;box-shadow:inset 0 0 0 1px var(--line2);color:var(--t2)}
+.btn.ghost:hover{background:rgba(255,255,255,.04);color:var(--t1)}
+.btn .ic{color:var(--t2)}
+.btn-p{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:44px;padding:0 18px 0 20px;border-radius:11px;background:linear-gradient(180deg,#93EBD4,#6CD2B6);color:#0A1A16;font:600 13px/1 var(--sans);letter-spacing:.01em;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.5),0 10px 28px -10px rgba(127,224,198,.45);transition:transform .2s var(--ease),filter .25s var(--ease)}
+.btn-p:hover{filter:brightness(1.05)}
+.btn-p:active{transform:translateY(1px)}
+.btn-p .kbd{font:500 10px/1 var(--mono);padding:4px 5px;border-radius:5px;background:rgba(10,26,22,.12);color:rgba(10,26,22,.7)}
+.btn-p .ic{stroke-width:1.6}
+.btn-p.wide{width:100%}
+.tray{padding:4px;border-radius:13px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.045)}
+
+/* chips (toggle LEDs) */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 9px;border-radius:7px;background:linear-gradient(180deg,#232427,#1E1F22);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 0 0 1px rgba(0,0,0,.45);font:500 11.5px/1 var(--sans);color:var(--t3);transition:color .25s var(--ease),background .25s var(--ease)}
+.chip[aria-pressed=true]{color:var(--t1);background:linear-gradient(180deg,#323439,#2A2B2F);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(0,0,0,.45)}
+.chip[aria-pressed=true] .led{background:var(--mint);box-shadow:0 0 6px rgba(127,224,198,.6)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 6px;border-radius:5px;font:500 9.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--t2);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);white-space:nowrap}
+.badge.mint{color:var(--mint);background:var(--mint-d);box-shadow:inset 0 0 0 1px rgba(127,224,198,.2)}
+.badge.m{font:400 10px/1 var(--mono);letter-spacing:0;text-transform:none}
+
+/* ---------- Thumbnails (pure CSS) ---------- */
+.thumb{position:relative;overflow:hidden;background:#222326;isolation:isolate}
+.thumb::after{content:"";position:absolute;inset:0;background:var(--noise);opacity:.09;mix-blend-mode:overlay;pointer-events:none;z-index:5}
+.t-portrait{background:radial-gradient(70% 55% at 50% 32%,#4A4D53,#1C1D20 72%)}
+.t-portrait .sil,.t-portrait .sil::before{position:absolute;inset:0;background:radial-gradient(ellipse 15% 12.5% at 50% 37%,#121315 97%,transparent 100%),radial-gradient(ellipse 6% 10% at 50% 50%,#121315 97%,transparent 100%),radial-gradient(ellipse 40% 26% at 50% 100%,#121315 98%,transparent 100%),radial-gradient(ellipse 19% 18% at 50% 36%,#101113 97%,transparent 100%)}
+.t-portrait .sil::before{content:"";transform:translateX(-2px);filter:blur(.6px);background:radial-gradient(ellipse 15% 12.5% at 50% 37%,rgba(210,218,224,.38) 97%,transparent 100%),radial-gradient(ellipse 40% 26% at 50% 100%,rgba(210,218,224,.28) 98%,transparent 100%),radial-gradient(ellipse 19% 18% at 50% 36%,rgba(210,218,224,.3) 97%,transparent 100%);z-index:-1}
+.t-dress{background:linear-gradient(160deg,#34363A,#1B1C1F)}
+.t-dress i{position:absolute;left:31%;right:31%;top:12%;bottom:8%;background:linear-gradient(100deg,#08090A 0%,#2A2C30 32%,#0D0E0F 50%,#43464B 66%,#0B0C0D 84%,#1B1C1E 100%);clip-path:polygon(36% 0,40% 0,42% 14%,58% 14%,60% 0,64% 0,68% 30%,62% 40%,100% 100%,0 100%,38% 40%,32% 30%)}
+.t-neck{background:linear-gradient(160deg,#C9CCD0,#A9ADB2)}
+.t-neck i{position:absolute;left:24%;right:24%;top:18%;height:44%;border:1.25px solid rgba(38,40,44,.75);border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%}
+.t-neck i::after{content:"";position:absolute;left:50%;bottom:-6px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F4F5F6,#5C6066)}
+.t-shoe{background:linear-gradient(160deg,#C3C6CA,#9EA2A7)}
+.t-shoe i{position:absolute;inset:18% 10% 24% 10%;background:linear-gradient(170deg,#2A2C30,#0B0C0D 60%);clip-path:polygon(2% 82%,14% 70%,34% 60%,54% 40%,68% 22%,78% 18%,86% 24%,88% 40%,90% 92%,85% 92%,82% 50%,62% 64%,34% 86%,4% 92%)}
+.t-studio{background:radial-gradient(ellipse 70% 60% at 50% 34%,#5A5D63,#26272B 72%)}
+.t-studio i{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35))}
+.t-runway{background:linear-gradient(180deg,#0F1012,#1A1B1E)}
+.t-runway i{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(205,212,218,.14)),#0000;clip-path:polygon(44% 32%,56% 32%,92% 100%,8% 100%)}
+.t-runway b{position:absolute;left:46%;width:8%;top:24%;height:48%;border-radius:40% 40% 20% 20%;background:linear-gradient(90deg,#26282C,#0B0C0E)}
+.t-runway b::before{content:"";position:absolute;left:15%;right:15%;top:-22%;height:22%;border-radius:50%;background:#2A2C30}
+.t-night{background:radial-gradient(120% 70% at 50% 100%,rgba(150,170,180,.2),transparent 60%),linear-gradient(180deg,#0A0B0D 0%,#14171A 58%,#1C2023 70%,#0B0C0E 100%)}
+.t-night .city{position:absolute;left:0;right:0;bottom:24%;height:24%;background:radial-gradient(circle,rgba(226,234,238,.55) 0 .6px,transparent 1.2px) 0 0/13px 11px,radial-gradient(circle,rgba(226,234,238,.3) 0 .6px,transparent 1.2px) 5px 4px/17px 7px,radial-gradient(circle,rgba(226,234,238,.22) 0 .5px,transparent 1.1px) 9px 2px/23px 13px,radial-gradient(60% 100% at 50% 100%,rgba(170,190,200,.12),transparent);filter:blur(.25px);-webkit-mask-image:linear-gradient(0deg,#000,transparent);mask-image:linear-gradient(0deg,#000,transparent)}
+.t-night .sky{position:absolute;left:0;right:0;bottom:0;height:30%;background:#0A0B0C;clip-path:polygon(0 30%,8% 30%,8% 12%,14% 12%,14% 26%,22% 26%,22% 0,26% 0,26% 22%,36% 22%,36% 34%,48% 34%,48% 18%,52% 18%,52% 30%,64% 30%,64% 8%,70% 8%,70% 26%,82% 26%,82% 16%,90% 16%,90% 36%,100% 36%,100% 100%,0 100%)}
+.t-night .fig{position:absolute;right:24%;bottom:0;width:15%;height:72%}
+.t-night .fig::before{content:"";position:absolute;left:30%;right:30%;top:0;height:17%;border-radius:50%;background:#090A0B;box-shadow:-1px 0 0 rgba(200,215,222,.35)}
+.t-night .fig::after{content:"";position:absolute;left:0;right:0;top:15%;bottom:0;border-radius:45% 45% 6% 6%/24% 24% 6% 6%;background:linear-gradient(90deg,rgba(200,215,222,.3) 0 3%,#090A0B 12%);}
+.t-audio{background:linear-gradient(180deg,#1B1C1F,#161719)}
+.wave{position:absolute;left:10%;right:10%;top:50%;height:44%;transform:translateY(-50%);display:flex;align-items:center;gap:2px}
+.wave i{flex:1;border-radius:1px;background:var(--plat);opacity:.55}
+.t-dark{background:linear-gradient(160deg,#26282C,#151618)}
+.dur{position:absolute;right:6px;bottom:6px;z-index:6;font:500 10px/1 var(--mono);color:var(--t1);padding:3px 5px;border-radius:4px;background:rgba(10,11,12,.7);backdrop-filter:blur(6px)}
+.kind{position:absolute;left:6px;top:6px;z-index:6;font:500 8.5px/1 var(--sans);letter-spacing:.14em;color:var(--t2);padding:4px 5px 3px 6px;border-radius:4px;background:rgba(10,11,12,.62);backdrop-filter:blur(6px)}
+.playmark{position:absolute;left:50%;top:50%;z-index:6;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;background:rgba(10,11,12,.45);backdrop-filter:blur(4px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.playmark .ic{width:11px;height:11px;fill:var(--t1);stroke:none;margin-left:1px}
+
+/* ---------- Library ---------- */
+.lib{display:flex;flex-direction:column;min-height:0}
+.lib .th{flex-wrap:wrap}
+.crumb{display:flex;align-items:center;gap:6px;padding:12px 16px 0;font:500 11.5px var(--sans);color:var(--t3)}
+.crumb button{color:var(--t3)}.crumb button:hover{color:var(--t1)}
+.crumb .cur{color:var(--t1)}
+.crumb .ic{width:12px;height:12px;color:var(--t5)}
+.folders{display:flex;gap:6px;padding:10px 16px 0}
+.folder{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.025);box-shadow:inset 0 0 0 1px var(--line);text-align:left;transition:background .25s var(--ease)}
+.folder:hover{background:rgba(255,255,255,.05)}
+.folder .ic{color:var(--t3)}
+.folder .nm{font:500 11.5px/1.2 var(--sans);color:var(--t2)}
+.folder .ct{font:400 10px var(--mono);color:var(--t4)}
+.lib .filt{padding:12px 16px 0}
+.drop{margin:12px 16px 0;padding:14px 12px;border-radius:10px;border:1px dashed rgba(255,255,255,.12);display:flex;align-items:center;gap:10px;color:var(--t3);font-size:11.5px;line-height:1.4;transition:background .25s var(--ease),border-color .25s var(--ease)}
+.drop .ic{color:var(--t2)}
+.drop:hover,.drop.over{background:rgba(127,224,198,.04);border-color:var(--mint-l)}
+.lgrid{flex:1;min-height:0;overflow:auto;padding:14px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;align-content:start}
+.li{display:flex;flex-direction:column;gap:7px;min-width:0;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.li .thumb{aspect-ratio:1;border-radius:9px;box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04)}
+.li .meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.li .fn{font:400 10.5px/1.25 var(--mono);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .sz{font:400 10px/1 var(--mono);color:var(--t4)}
+.li .ref{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 6px;border-radius:6px;font:500 10.5px/1 var(--sans);color:var(--t2);box-shadow:inset 0 0 0 1px var(--line2);transition:background .25s var(--ease),color .25s var(--ease)}
+.li .ref:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+.li .ref .ic{width:11px;height:11px}
+.li.hide{display:none}
+
+/* ---------- Center & views ---------- */
+.center{min-height:0;overflow:auto;container-type:inline-size;container-name:center;border-radius:14px;scroll-behavior:smooth}
+.view{display:none;gap:12px;padding-bottom:4px}
+.view.on{display:grid;animation:viewIn .45s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bento{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:12px;align-items:start}
+.col{display:grid;gap:12px;min-width:0}
+@container center (max-width:720px){
+  .bento{grid-template-columns:1fr}
+}
+
+/* monitor */
+.monwrap{padding:12px}
+.mon{position:relative;aspect-ratio:16/9;border-radius:9px;background:#0B0C0D;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.04);display:grid;place-items:center}
+.mon .frame{position:relative;height:100%;aspect-ratio:var(--ar,16/9);max-width:100%;overflow:hidden;transition:aspect-ratio .4s var(--ease)}
+.mon .frame.wide{height:auto;width:100%}
+.mon .frame .thumb{position:absolute;inset:0}
+.guides{position:absolute;inset:0;pointer-events:none;z-index:7;transition:opacity .3s var(--ease)}
+.guides.off{opacity:0}
+.guides .a{position:absolute;inset:5%;border:1px solid rgba(255,255,255,.16)}
+.guides .t{position:absolute;inset:10%;border:1px dashed rgba(255,255,255,.09)}
+.guides .x{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+.guides .x::before,.guides .x::after{content:"";position:absolute;background:rgba(255,255,255,.3)}
+.guides .x::before{left:50%;top:0;bottom:0;width:1px}
+.guides .x::after{top:50%;left:0;right:0;height:1px}
+.guides .th3{position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.05) calc(33.33% - .5px) calc(33.33% + .5px),transparent 0,transparent calc(66.66% - .5px),rgba(255,255,255,.05) calc(66.66% - .5px) calc(66.66% + .5px),transparent 0)}
+.osd{position:absolute;z-index:8;display:flex;align-items:center;gap:8px;font:500 10.5px/1 var(--mono);color:var(--t1);padding:5px 7px;border-radius:5px;background:rgba(8,9,10,.62);backdrop-filter:blur(8px);white-space:nowrap}
+.osd .dim{color:var(--t3)}
+.osd.tl{left:10px;top:10px}.osd.tr{right:10px;top:10px}.osd.bl{left:10px;bottom:10px}.osd.br{right:10px;bottom:10px}
+.osd .lb{font:500 9px/1 var(--sans);letter-spacing:.14em;color:var(--t3)}
+.transport{display:flex;align-items:center;gap:12px;padding:12px 4px 0}
+.transport .scrub{position:relative;flex:1;height:22px;cursor:pointer}
+.transport .scrub::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#0E0F11;box-shadow:0 1px 0 rgba(255,255,255,.05)}
+.transport .scrub .fill{position:absolute;left:0;top:10px;height:2px;background:var(--plat);opacity:.6;width:var(--pp,42%)}
+.transport .scrub .head{position:absolute;top:3px;width:2px;height:16px;margin-left:-1px;background:var(--mint);left:var(--pp,42%);box-shadow:0 0 6px rgba(127,224,198,.5)}
+.transport .scrub .tk{position:absolute;left:0;right:0;top:15px;height:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 10%)}
+.transport .tc{font:500 12px/1 var(--mono);color:var(--t1)}
+.transport .tc span{color:var(--t4)}
+.meters{position:absolute;right:12px;top:42px;bottom:42px;z-index:8;display:flex;gap:3px}
+.meters i{position:relative;width:4px;border-radius:1px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 3px)}
+.meters i b{position:absolute;left:0;right:0;bottom:0;height:var(--h,40%);background:repeating-linear-gradient(0deg,var(--mint) 0 2px,transparent 2px 3px);opacity:.85;transition:height .12s linear}
+
+/* scene art inside monitors */
+.scene{position:absolute;inset:0}
+.studio-bg{background:radial-gradient(ellipse 60% 70% at 50% 30%,#4B4E54,#2A2B2F 55%,#1A1B1E 100%)}
+.studio-bg::before{content:"";position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35))}
+/* mannequin figure */
+.figure{position:absolute;aspect-ratio:1/2.9;filter:drop-shadow(-1px 0 0 rgba(215,222,228,.22)) drop-shadow(0 18px 18px rgba(0,0,0,.35))}
+.figure i{position:absolute;display:block}
+.f-hair{left:35%;width:30%;top:.6%;height:15%;border-radius:50% 50% 38% 38%/60% 60% 40% 40%;background:linear-gradient(100deg,#232428,#0E0F11 60%)}
+.f-head{left:40%;width:20%;top:2.2%;height:9.6%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#9A9EA4,#5C5F65 72%)}
+.f-neck{left:45.5%;width:9%;top:10.6%;height:5%;background:linear-gradient(90deg,#6A6D73,#4E5156)}
+.f-torso{left:29%;width:42%;top:14.4%;height:12%;border-radius:42% 42% 12% 12%/50% 50% 10% 10%;background:linear-gradient(90deg,#74777D,#55585E 60%,#45474C)}
+.f-arml,.f-armr{top:15.6%;width:9%;height:33%;border-radius:40px;background:linear-gradient(90deg,#6D7076,#4A4D52)}
+.f-arml{left:22%;transform:rotate(7deg);transform-origin:top}
+.f-armr{right:22%;transform:rotate(-7deg);transform-origin:top}
+.f-dress{left:21%;width:58%;top:15.2%;height:51%;background:linear-gradient(96deg,#060708 0%,#24262A 24%,#0A0B0C 42%,#3E4146 58%,#0B0C0D 74%,#1B1D20 100%);clip-path:polygon(29% 0,32% 0,35% 13%,65% 13%,68% 0,71% 0,74% 28%,68% 40%,94% 100%,6% 100%,32% 40%,26% 28%)}
+.f-legs{left:35%;width:30%;top:64%;height:31%;background:linear-gradient(90deg,transparent 6%,#5E6167 6% 44%,transparent 44% 56%,#55585E 56% 94%,transparent 94%);clip-path:polygon(4% 0,96% 0,82% 100%,62% 100%,50% 8%,38% 100%,18% 100%)}
+.f-shoes{left:31%;width:38%;top:94.4%;height:3.6%;background:radial-gradient(ellipse 22% 60% at 25% 60%,#060708 95%,transparent 100%),radial-gradient(ellipse 22% 60% at 75% 60%,#060708 95%,transparent 100%)}
+.f-chain{left:41.5%;width:17%;top:13.6%;height:4.2%;border:1px solid rgba(232,236,240,.75);border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%}
+
+/* ---------- Composer ---------- */
+.modecards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.mc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 12px 11px;border-radius:9px;text-align:left;background:linear-gradient(180deg,#1E1F22,#1A1B1E);box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 0 0 1px rgba(0,0,0,.35);color:var(--t3);transition:background .3s var(--ease),color .3s var(--ease)}
+.mc .led{position:absolute;top:12px;right:12px}
+.mc .nm{font:500 12.5px/1.1 var(--sans);color:var(--t2)}
+.mc .sb{font:400 10px/1.35 var(--mono);color:var(--t4)}
+.mc[aria-pressed=true]{background:linear-gradient(180deg,#36383D,#2B2D31);box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 1px 3px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.45);color:var(--t1)}
+.mc[aria-pressed=true] .nm{color:var(--t1)}
+.mc[aria-pressed=true] .sb{color:var(--t3)}
+.mc[aria-pressed=true] .led{background:var(--mint);box-shadow:0 0 8px rgba(127,224,198,.6)}
+.lane{display:flex;align-items:center;gap:10px;padding:8px 0}
+.lane+.lane{border-top:1px solid var(--line)}
+.lane .ln{width:56px;flex:none;display:flex;flex-direction:column;gap:4px}
+.lane .ln .ct{font:400 10px var(--mono);color:var(--t4)}
+.lane .items{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.rc{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 4px;border-radius:8px;background:linear-gradient(180deg,#2A2C30,#242529);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.45);animation:chipIn .35s var(--ease)}
+@keyframes chipIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.rc .thumb{width:28px;height:28px;border-radius:5px;flex:none}
+.rc .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rc .tx b{font:500 11px/1 var(--sans);color:var(--t1)}
+.rc .tx span{font:400 9.5px/1 var(--mono);color:var(--t3);max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .x{width:20px;height:20px;display:grid;place-items:center;border-radius:5px;color:var(--t3)}
+.rc .x:hover{color:var(--t1);background:rgba(255,255,255,.06)}
+.rc .x .ic{width:11px;height:11px}
+.rc .ext{height:22px;padding:0 7px;border-radius:5px;font:500 10px/1 var(--sans);color:var(--t3);box-shadow:inset 0 0 0 1px var(--line2);white-space:nowrap}
+.rc .ext[aria-pressed=true]{color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint-l);background:var(--mint-d)}
+.rc.edit{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.45),0 0 0 2px rgba(201,205,210,.25)}
+.slot-e{width:36px;height:36px;border-radius:8px;border:1px dashed rgba(255,255,255,.1);display:grid;place-items:center;font:400 10px var(--mono);color:var(--t5)}
+.frames2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fslot{position:relative;aspect-ratio:16/9;border-radius:9px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.fslot.empty{border:1px dashed rgba(255,255,255,.12);box-shadow:none;display:grid;place-items:center;color:var(--t4);font-size:11.5px}
+.fslot.off{opacity:.3}
+.fslot .osd{font-size:9.5px}
+.pe{position:relative;border-radius:10px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.045)}
+.pe-bd,.pe textarea{margin:0;padding:14px 14px 34px;font:400 13.5px/1.65 var(--body);white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;letter-spacing:0}
+.pe-bd{position:absolute;inset:0;color:transparent;overflow:hidden;pointer-events:none}
+.pe-bd mark{color:transparent;background:rgba(201,205,210,.12);border-radius:4px;box-shadow:0 0 0 1px rgba(201,205,210,.2)}
+.pe textarea{position:relative;display:block;width:100%;min-height:118px;resize:vertical;border:0;outline:0;background:transparent;color:var(--t1);caret-color:var(--mint)}
+.pe .foot{position:absolute;left:14px;right:12px;bottom:9px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.pe .foot .hint{font-size:11px}
+.pe .foot .sp{flex:1}
+.pe .foot .mono{font-size:10.5px;color:var(--t4)}
+.improve{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.improve .k{display:flex;align-items:center;gap:7px;font:500 12px var(--sans);color:var(--t2)}
+.improve .k .ic{color:var(--t2)}
+.improve .sp{flex:1}
+.ibtn{position:relative;overflow:hidden}
+.ibtn .bar{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--mint);transition:width .2s linear}
+.ibox{margin-top:12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2);overflow:hidden}
+.ibox-h{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;text-align:left}
+.ibox-h .k{font:500 12px var(--sans);color:var(--t2)}
+.ibox-h .sp{flex:1}
+.ibox-h .ic{color:var(--t3);transition:transform .35s var(--ease)}
+.ibox.open .ibox-h .ic.ch{transform:rotate(180deg)}
+.ibox-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.ibox.open .ibox-b{grid-template-rows:1fr}
+.ibox-b>div{overflow:hidden}
+.ibox textarea{display:block;width:100%;min-height:128px;margin:0;padding:12px 14px;border:0;border-top:1px solid var(--line);outline:0;resize:vertical;background:rgba(0,0,0,.16);color:var(--t2);font:400 11.5px/1.7 var(--mono)}
+.stale{opacity:0;transform:translateY(2px);transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.stale.show{opacity:1;transform:none}
+.actbar{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 var(--line)}
+.sum{display:flex;flex-wrap:wrap;gap:4px 12px;flex:1;min-width:0}
+.sum div{display:flex;flex-direction:column;gap:4px}
+.sum b{font:500 11.5px/1 var(--mono);color:var(--t1)}
+</style>
+<style>
+/* ---------- Queue ---------- */
+.queue{display:flex;flex-direction:column;min-height:0}
+.qsum{display:flex;gap:16px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.35);box-shadow:0 1px 0 var(--line)}
+.qsum div{display:flex;flex-direction:column;gap:5px}
+.qsum b{font:500 15px/1 var(--mono);color:var(--t1)}
+.qlist{flex:1;min-height:0;overflow:auto;padding:10px}
+.job{position:relative;padding:12px;border-radius:11px;transition:background .3s var(--ease),opacity .35s var(--ease),transform .35s var(--ease)}
+.job+.job{margin-top:4px}
+.job:hover{background:rgba(255,255,255,.025)}
+.job.run{background:linear-gradient(180deg,#25262A,#212226);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 0 1px rgba(0,0,0,.4)}
+.job.enter{animation:jobIn .5s var(--ease)}
+@keyframes jobIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.job.gone{opacity:0;transform:translateX(12px)}
+.job .jr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px}
+.job .thumb{width:58px;height:58px;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.job .thumb.port{height:72px}
+.job .jh{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.job .jh .sp{flex:1}
+.job .st{display:flex;align-items:center;gap:6px;font:500 10.5px/1 var(--sans);color:var(--t3);white-space:nowrap}
+.job .pr{font-size:12px;line-height:1.45;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job .jm{margin-top:6px;font:400 10px/1.4 var(--mono);color:var(--t4)}
+.job .jm span+span::before{content:"·";margin:0 5px;color:var(--t5)}
+.stages{margin-top:12px}
+.stages .sl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;font:500 11px/1 var(--sans);color:var(--t1)}
+.stages .sl .mono{font-size:10.5px;color:var(--t3);font-weight:400}
+.stages .sl .n{font:400 10px var(--mono);color:var(--t4);margin-right:6px}
+.segs{display:flex;gap:3px}
+.segs i{position:relative;flex:1;height:4px;border-radius:2px;background:#0F1012;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);overflow:hidden}
+.segs i b{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:rgba(201,205,210,.5);transition:width .25s linear}
+.segs i.cur b{background:var(--mint);box-shadow:0 0 8px rgba(127,224,198,.5)}
+.segl{display:flex;gap:3px;margin-top:5px}
+.segl span{flex:1;font:400 8.5px/1.2 var(--mono);color:var(--t5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segl span.on{color:var(--t3)}
+.eta{display:flex;justify-content:space-between;margin-top:8px;font:400 10.5px/1 var(--mono);color:var(--t3)}
+.eta b{font-weight:500;color:var(--mint)}
+.jact{display:flex;gap:2px;margin-top:10px;margin-left:70px}
+.jact .ib{width:28px;height:28px;color:var(--t3)}
+.jact .ib:hover{color:var(--t1)}
+.tip{position:relative}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translate(-50%,3px);padding:5px 7px;border-radius:6px;background:#2E3034;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.5);font:500 10.5px/1 var(--sans);color:var(--t1);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .25s var(--ease);z-index:20}
+.tip:hover::after{opacity:1;transform:translate(-50%,0)}
+.tag{font:500 9.5px/1 var(--mono);letter-spacing:.04em;padding:3px 5px;border-radius:4px;color:var(--t1);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+
+/* ---------- Giydirme (fitting rig) ---------- */
+.righead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:22px;padding:16px 16px 16px 20px}
+.righead h2{margin:0;font:500 19px/1.1 var(--sans);letter-spacing:-.015em}
+.righead .meth{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:11.5px;color:var(--t3)}
+.righead .meth .ic{color:var(--t4)}
+.hwt{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:320px}
+.hwk{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px 11px;border-radius:9px;text-align:left;background:linear-gradient(180deg,#1C1D20,#18191B);box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 0 0 1px rgba(0,0,0,.35);transition:background .3s var(--ease),transform .2s var(--ease)}
+.hwk .nm{display:flex;align-items:center;gap:8px;font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.hwk .sb{font:400 10px/1 var(--mono);color:var(--t5)}
+.hwk .led{position:absolute;right:12px;top:13px}
+.hwk[aria-pressed=true]{background:linear-gradient(180deg,#3A3C41,#2D2F33);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.5)}
+.hwk[aria-pressed=true] .nm{color:var(--t1)}
+.hwk[aria-pressed=true] .sb{color:var(--t3)}
+.hwk[aria-pressed=true] .led{background:var(--mint);box-shadow:0 0 0 2px rgba(127,224,198,.12),0 0 10px rgba(127,224,198,.7)}
+.hwk:active{transform:translateY(1px)}
+.hwlbl{display:flex;justify-content:space-between;margin:0 4px 7px}
+.rig{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:12px;align-items:stretch}
+@container center (max-width:720px){.rig{grid-template-columns:1fr}.modelmon{max-width:400px;margin:0 auto}.righead{grid-template-columns:1fr}.hwt{width:100%}}
+.modelmon{position:relative;aspect-ratio:3/4;border-radius:9px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+.modelmon .figure{left:50%;transform:translateX(-50%);top:7%;height:88%}
+.gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed rgba(255,255,255,.1);z-index:6}
+.gl span{position:absolute;right:8px;top:-12px;font:500 8.5px/1 var(--sans);letter-spacing:.16em;color:var(--t4)}
+.ruler{position:absolute;left:0;top:0;bottom:0;width:18px;z-index:6;background:repeating-linear-gradient(180deg,rgba(255,255,255,.18) 0 1px,transparent 1px 10px) left/6px 100% no-repeat,repeating-linear-gradient(180deg,rgba(255,255,255,.3) 0 1px,transparent 1px 50px) left/10px 100% no-repeat;border-right:1px solid rgba(255,255,255,.04)}
+.kp{position:absolute;z-index:7;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(230,234,238,.7);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.callout{position:absolute;z-index:8;display:flex;align-items:center;gap:6px;transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.callout .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(127,224,198,.16),0 0 8px rgba(127,224,198,.6);flex:none}
+.callout .ln{height:1px;background:linear-gradient(90deg,rgba(127,224,198,.6),rgba(255,255,255,.25));flex:none}
+.callout .tg{font:500 9.5px/1 var(--mono);color:var(--t1);padding:4px 6px;border-radius:4px;background:rgba(8,9,10,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);white-space:nowrap}
+.callout.r{flex-direction:row-reverse}
+.callout.r .ln{background:linear-gradient(270deg,rgba(127,224,198,.6),rgba(255,255,255,.25))}
+.callout.off{opacity:0;transform:scale(.96)}
+.locks{position:absolute;left:24px;bottom:42px;z-index:8;display:flex;flex-wrap:wrap;gap:4px;max-width:70%}
+.locks span{display:inline-flex;align-items:center;gap:4px;font:500 8.5px/1 var(--sans);letter-spacing:.12em;color:var(--t2);padding:4px 5px;border-radius:4px;background:rgba(8,9,10,.62);backdrop-filter:blur(6px)}
+.locks .ic{width:9px;height:9px}
+.mm-foot{display:flex;align-items:center;gap:8px;padding:12px 4px 0}
+.mm-foot .fn{flex:1;min-width:0}
+.mm-foot .fn b{display:block;font:500 12px/1.2 var(--sans)}
+.mm-foot .fn span{font:400 10.5px var(--mono);color:var(--t3)}
+.matrix{display:flex;flex-direction:column}
+.mgrp{padding:12px 14px 4px}
+.mgrp+.mgrp{border-top:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 var(--line)}
+.mgrp-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mgrp-h .sp{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.mgrp-h .ct{font:400 10px var(--mono);color:var(--t4)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.slot{position:relative;display:flex;align-items:center;gap:10px;min-height:64px;padding:8px;border-radius:10px;text-align:left;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.04);transition:background .3s var(--ease),box-shadow .3s var(--ease)}
+.slot .well{position:relative;width:46px;height:46px;flex:none;border-radius:7px;border:1px dashed rgba(255,255,255,.11);display:grid;place-items:center;color:var(--t4);transition:border-color .3s var(--ease),color .3s var(--ease)}
+.slot .well .ic{width:20px;height:20px;stroke-width:1.25}
+.slot .well .thumb{position:absolute;inset:-1px;border-radius:7px}
+.slot .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.slot .code{font:400 9.5px/1 var(--mono);color:var(--t5)}
+.slot .nm{font:500 12px/1.15 var(--sans);color:var(--t2)}
+.slot .nm small{display:block;margin-top:2px;font:400 10px/1.2 var(--body);color:var(--t4)}
+.slot .st{font:400 10px/1.2 var(--mono);color:var(--t4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .ttag{align-self:flex-start;font:500 9px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:3px 5px;border-radius:4px;color:var(--t2);background:rgba(255,255,255,.06)}
+.slot .ttag.worn{color:var(--mint);background:var(--mint-d)}
+.slot .clr{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:var(--t3);opacity:0;transition:opacity .2s var(--ease),background .2s var(--ease)}
+.slot .clr .ic{width:11px;height:11px}
+.slot .clr:hover{background:rgba(255,255,255,.08);color:var(--t1)}
+.slot.full{background:linear-gradient(180deg,#2A2C30,#242529);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.45)}
+.slot.full .well{border-color:transparent}
+.slot.full .nm{color:var(--t1)}
+.slot.full .code{color:var(--t4)}
+.slot.full .clr{opacity:1}
+.slot:not(.full):hover .well{border-color:var(--mint-l);color:var(--t2)}
+.slot .ledp{position:absolute;left:8px;top:8px;z-index:2}
+.surface{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.surface>.cell{padding:16px;border-left:1px solid rgba(0,0,0,.35);box-shadow:inset 1px 0 0 var(--line);min-width:0}
+.surface>.cell.first{border-left:0;box-shadow:none}
+.surface>.cell.rowtop{border-top:1px solid rgba(0,0,0,.35)}
+.c5{grid-column:span 5}.c4{grid-column:span 4}.c3{grid-column:span 3}.c7{grid-column:span 7}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.cell .mod-h{margin-bottom:12px}
+@container center (max-width:720px){.surface>.cell{grid-column:span 12;border-left:0;box-shadow:inset 0 1px 0 var(--line)}}
+.vband{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease)}
+.vband.on{grid-template-rows:1fr}
+.vband>div{overflow:hidden}
+.vband .bandh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 var(--line);background:rgba(127,224,198,.025)}
+
+/* ---------- Film Ajanı ---------- */
+.fhead{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t b" "p p";gap:18px 22px;align-items:start;padding:18px 18px 18px 20px}
+.fhead>.f-t{grid-area:t}.fhead>.f-p{grid-area:p}.fhead>.fbtns{grid-area:b}
+.fhead h2{margin:0;font:500 19px/1.1 var(--sans);letter-spacing:-.015em}
+.fhead p{margin:8px 0 0;font-size:12px;color:var(--t3);line-height:1.5;max-width:460px}
+.tpl{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tpl .hwk{gap:7px;padding:13px 14px}
+.tpl .hwk .nm{letter-spacing:.02em;text-transform:none;font:500 13.5px/1 var(--sans)}
+.tpl .hwk .ds{font:400 11px/1.4 var(--body);color:var(--t4)}
+.tpl .hwk[aria-pressed=true] .ds{color:var(--t3)}
+.fbtns{display:flex;gap:8px;align-items:center}
+.fbtns .btn{height:36px}
+@container center (max-width:600px){.fhead{grid-template-columns:1fr;grid-template-areas:"t" "b" "p"}}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:16px 16px 18px;position:relative}
+.stg{position:relative;padding:0 6px;transition:opacity .4s var(--ease),filter .4s var(--ease)}
+.stg .node{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.stg .num{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;font:500 10.5px/1 var(--mono);color:var(--t2);background:linear-gradient(180deg,#2E3034,#26272B);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.5)}
+.stg .wire{flex:1;height:2px;border-radius:1px;background:#0F1012;box-shadow:0 1px 0 rgba(255,255,255,.04);position:relative;overflow:hidden}
+.stg .wire b{position:absolute;inset:0;width:var(--w,0%);background:rgba(201,205,210,.5);transition:width .4s var(--ease)}
+.stg.run .wire b{background:var(--mint)}
+.stg:last-child .wire{visibility:hidden}
+.stg .nm{font:500 12px/1.25 var(--sans);color:var(--t1);min-height:30px}
+.stg .ss{display:flex;align-items:center;gap:6px;margin-top:6px;font:500 10.5px/1 var(--sans);color:var(--t3)}
+.stg .mt{margin-top:7px;font:400 10px/1.4 var(--mono);color:var(--t4)}
+.stg.done .num{color:var(--t1)}
+.stg.run .num{color:#0A1A16;background:linear-gradient(180deg,#93EBD4,#6CD2B6);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 12px rgba(127,224,198,.35)}
+.stg.run .ss{color:var(--mint)}
+.stg.wait .ss{color:var(--t2)}
+.stg.skip{opacity:.32;filter:saturate(0)}
+.stg.skip .num{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:var(--t4)}
+.stg.skip .wire{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 3px,transparent 3px 6px);box-shadow:none}
+.stg.skip .nm{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+@container center (max-width:640px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}}
+.optgrid{display:grid;grid-template-columns:1fr 1fr}
+.optgrid>.mod{border-top:0;box-shadow:none}
+.optgrid>.mod+.mod{border-left:1px solid rgba(0,0,0,.35);box-shadow:inset 1px 0 0 var(--line)}
+@container center (max-width:720px){.optgrid{grid-template-columns:1fr}.optgrid>.mod+.mod{border-left:0;box-shadow:inset 0 1px 0 var(--line)}}
+.stylebox{position:relative}
+.stylebox textarea{display:block;width:100%;min-height:104px;margin:0;padding:12px 14px;border:0;outline:0;border-radius:10px;resize:vertical;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.045);color:var(--t2);font:400 11.5px/1.7 var(--mono)}
+.stylebox .pre{position:absolute;left:14px;top:-8px;font:500 9px/1 var(--sans);letter-spacing:.16em;padding:0 6px;background:#1F2023;color:var(--t4)}
+.sbstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:16px}
+@container center (max-width:720px){.sbstrip{grid-template-columns:1fr 1fr}}
+.sbf{display:flex;flex-direction:column;gap:8px}
+.sbf .fr{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.sbf .fr .thumb{position:absolute;inset:0}
+.sbf .fr .shot{position:absolute;left:7px;top:7px;z-index:8;font:500 10px/1 var(--mono);padding:3px 5px;border-radius:4px;background:rgba(8,9,10,.66);color:var(--t1)}
+.sbf .fr .du{position:absolute;right:7px;top:7px;z-index:8;font:400 10px/1 var(--mono);padding:3px 5px;border-radius:4px;background:rgba(8,9,10,.66);color:var(--t2)}
+.sbf .fr .ok{position:absolute;right:7px;bottom:7px;z-index:8;display:none;width:20px;height:20px;border-radius:50%;place-items:center;background:var(--mint);color:#0A1A16}
+.sbf .fr .ok .ic{width:12px;height:12px;stroke-width:2}
+.sbf.appr .fr{box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 2px rgba(127,224,198,.45)}
+.sbf.appr .fr .ok{display:grid}
+.sbf.regen .fr .thumb{animation:regen 1.2s var(--ease)}
+@keyframes regen{0%{opacity:1}40%{opacity:.15}100%{opacity:1}}
+.sbf .cap{font-size:11.5px;color:var(--t2);line-height:1.35}
+.sbf .cap small{display:block;font:400 10px var(--mono);color:var(--t4);margin-top:2px}
+.sbf .acts{display:flex;gap:4px}
+.sbf .acts .btn{flex:1}
+.sbf .acts .btn[aria-pressed=true]{color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint-l),0 0 0 1px rgba(0,0,0,.45);background:var(--mint-d)}
+.sbmode .acts{display:none}
+.sbon .acts{display:flex}
+.scn{border-top:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 var(--line)}
+.scn-h{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.scn-h .no{font:500 10px/1 var(--sans);letter-spacing:.16em;color:var(--t3)}
+.scn-h .ti{font:500 14px/1.2 var(--sans);color:var(--t1)}
+.scn-h .sp{flex:1}
+.ck{display:inline-flex;align-items:center;gap:8px;font:500 11px/1 var(--sans);color:var(--t3)}
+.ck .bx{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05);color:transparent;transition:background .25s var(--ease),color .25s var(--ease)}
+.ck .bx .ic{width:12px;height:12px;stroke-width:2}
+.ck[aria-checked=true]{color:var(--t1)}
+.ck[aria-checked=true] .bx{background:var(--mint);color:#0A1A16;box-shadow:0 0 8px rgba(127,224,198,.35)}
+.shot{margin:0 16px 14px;border-radius:11px;background:linear-gradient(180deg,#1A1B1E,#17181A);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.shot-h{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line)}
+.shot-h .pid{font:500 12px/1 var(--mono);color:var(--t1);padding:4px 6px;border-radius:5px;background:rgba(255,255,255,.06)}
+.shot-h .sp{flex:1}
+.shot-h .dd2{font:400 10.5px var(--mono);color:var(--t3)}
+.sst{display:inline-flex;align-items:center;gap:6px;font:500 10.5px/1 var(--sans);color:var(--t3);white-space:nowrap}
+.sst.go{color:var(--mint)}
+.sst.done{color:var(--t1)}
+.shot-b{display:grid;grid-template-columns:96px minmax(0,1fr);font:400 11.5px/1.6 var(--mono)}
+.shot-b dt{padding:8px 0 8px 12px;font:500 9.5px/1.9 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--t4);border-top:1px solid rgba(255,255,255,.035)}
+.shot-b dd{margin:0;padding:8px 12px 8px 0;color:var(--t2);border-top:1px solid rgba(255,255,255,.035)}
+.shot-b dt:first-of-type,.shot-b dd:first-of-type{border-top:0}
+.shot-b dd .cut{display:grid;grid-template-columns:52px 1fr;gap:8px}
+.shot-b dd .cut b{font-weight:500;color:var(--t1)}
+.cont{display:flex;flex-wrap:wrap;gap:5px;padding:9px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.12)}
+.cont .lbl{margin-right:4px;align-self:center}
+.cont span.c{font:400 10px/1 var(--mono);padding:4px 6px;border-radius:4px;color:var(--t2);box-shadow:inset 0 0 0 1px var(--line2)}
+.shot .mini{height:2px;background:#0F1012}
+.shot .mini b{display:block;height:100%;width:var(--w,0%);background:var(--mint);box-shadow:0 0 8px rgba(127,224,198,.5);transition:width .3s linear}
+.revise{display:flex;gap:8px;align-items:center;padding:14px 16px;border-top:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 var(--line)}
+.revise .in{height:38px}
+.segrows .sr{display:grid;grid-template-columns:34px 92px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.segrows .sr .i{font:500 11px var(--mono);color:var(--t4)}
+.segrows .sr .t{font:400 11px var(--mono);color:var(--t3)}
+.segrows .sr .d{font-size:12.5px;color:var(--t1)}
+.tlbar{display:flex;gap:3px;margin:0 16px 14px}
+.tlbar i{height:6px;border-radius:2px;background:#0F1012;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.tlbar i.d{background:rgba(201,205,210,.5)}
+.tlbar i.g{background:repeating-linear-gradient(-45deg,var(--mint) 0 4px,rgba(127,224,198,.55) 4px 8px);background-size:11.3px 11.3px;animation:stripe 1s linear infinite}
+@keyframes stripe{to{background-position:11.3px 0}}
+
+/* ---------- Projeler ---------- */
+.projhead{display:flex;align-items:flex-end;gap:16px;padding:22px 22px 18px}
+.projhead h2{margin:0;font:500 22px/1.1 var(--sans);letter-spacing:-.02em}
+.projhead p{margin:6px 0 0;color:var(--t3);font-size:12.5px}
+.projhead .sp{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:0 22px 22px}
+.pc{display:flex;flex-direction:column;gap:12px;padding:10px 10px 14px;border-radius:13px;text-align:left;transition:background .3s var(--ease),transform .35s var(--ease)}
+.pc:hover{background:rgba(255,255,255,.03);transform:translateY(-2px)}
+.pc .thumb{aspect-ratio:16/10;border-radius:9px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.pc .ty{display:flex;align-items:center;gap:6px;font:500 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--t3)}
+.pc .ty .ic{width:13px;height:13px}
+.pc .nm{font:500 15px/1.2 var(--sans);color:var(--t1);margin-top:-4px}
+.pc .mt{font:400 10.5px var(--mono);color:var(--t4)}
+.pc.new{align-items:center;justify-content:center;min-height:220px;border:1px dashed rgba(255,255,255,.1);color:var(--t3);gap:10px}
+.pc.new:hover{border-color:rgba(255,255,255,.2);color:var(--t1)}
+.t-panels{background:#1B1C1F;display:grid}
+.t-panels b{position:absolute;background:linear-gradient(160deg,#3A3C41,#232428);border-radius:3px}
+
+/* ---------- Dialog ---------- */
+.dlg-back{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,9,10,.6);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}
+.dlg-back.on{opacity:1;pointer-events:auto}
+.dlg{width:min(920px,calc(100vw - 32px));height:min(740px,calc(100vh - 48px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:16px;background:linear-gradient(180deg,#222327,#1D1E21);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.6),0 40px 80px -20px rgba(0,0,0,.8);transform:translateY(10px) scale(.985);transition:transform .45s var(--ease)}
+.dlg-back.on .dlg{transform:none}
+.dlg-h{display:flex;align-items:center;gap:12px;padding:16px 16px 14px 22px;border-bottom:1px solid rgba(0,0,0,.4);box-shadow:0 1px 0 var(--line)}
+.dlg-h h3{margin:0;font:500 16px/1 var(--sans)}
+.dlg-h .sp{flex:1}
+.dlg-m{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:0}
+.dnav{padding:14px 10px;border-right:1px solid rgba(0,0,0,.4);box-shadow:1px 0 0 var(--line);display:flex;flex-direction:column;gap:2px}
+.dnav button{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font:500 12px/1.2 var(--sans);color:var(--t3);text-align:left;transition:background .25s var(--ease),color .25s var(--ease)}
+.dnav button .n{font:400 10px var(--mono);color:var(--t5)}
+.dnav button:hover{color:var(--t1)}
+.dnav button.on{color:var(--t1);background:rgba(255,255,255,.05)}
+.dnav button.on .n{color:var(--mint)}
+.dbody{overflow:auto;padding:6px 24px 24px;scroll-behavior:smooth}
+.dsec{padding:20px 0 22px;border-bottom:1px solid var(--line)}
+.dsec:last-child{border-bottom:0}
+.dsec h4{margin:0 0 4px;font:500 14px/1.2 var(--sans)}
+.dsec>.hint{margin-bottom:16px}
+.prov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.prov .hwk .nm{text-transform:none;letter-spacing:0;font:500 12.5px/1 var(--sans)}
+.prov .hwk .sb{font:400 10.5px/1.4 var(--body);color:var(--t4)}
+.ppanel{margin-top:14px;padding:16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:rgba(0,0,0,.1)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 18px}
+.note{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:var(--t2)}
+.note .ic{color:var(--mint)}
+.lora{display:grid;grid-template-columns:minmax(0,1fr) 160px 58px;gap:16px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.lora .nm b{display:block;font:500 12.5px/1.2 var(--sans)}
+.lora .nm span{font:400 10.5px var(--mono);color:var(--t4)}
+.lgrp{margin-top:16px}
+.lgrp-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.path{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 11px;border-radius:8px;background:var(--well);box-shadow:inset 0 1px 2px rgba(0,0,0,.55);font:400 11.5px var(--mono);color:var(--t1)}
+.path .ic{color:var(--t3)}
+.link{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font:500 12px var(--sans);color:var(--t1);text-decoration:none;border-bottom:1px solid var(--line3);padding-bottom:2px}
+.link:hover{border-color:var(--t2)}
+.dlg-f{display:flex;align-items:center;gap:8px;padding:14px 16px 14px 22px;border-top:1px solid rgba(0,0,0,.4);box-shadow:inset 0 1px 0 var(--line)}
+.dlg-f .sp{flex:1}
+.vstat{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--sans);color:var(--t3)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:44px;z-index:60;transform:translate(-50%,12px);opacity:0;display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:10px;background:#2A2B2F;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.6),0 16px 40px rgba(0,0,0,.55);font:500 12px var(--sans);color:var(--t1);pointer-events:none;transition:opacity .3s var(--ease),transform .4s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1280px){.ws{grid-template-columns:240px minmax(0,1fr) 300px}.brand{min-width:0}.pill.gpu .vram{display:none}}
+@media (max-width:1120px){.ws{grid-template-columns:216px minmax(0,1fr) 280px;gap:10px;padding:10px}.tab .n{display:none}.tab{padding:0 10px}.pill.drive span.t{display:none}.top{gap:14px}.lgrid{gap:12px 8px;padding:12px}.li .sz{display:none}.folders{flex-direction:column}.lib .th{padding:12px}}
+@media (max-width:767px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh;grid-template-rows:auto auto auto}
+  .top{flex-wrap:wrap;padding:12px;gap:10px}
+  .tabs{order:5;width:100%;overflow-x:auto}
+  .top .sp{display:none}
+  .ws{grid-template-columns:minmax(0,1fr);padding:10px}
+  .pill.gpu{display:none}
+  .status .s-i:nth-child(n+3){display:none}
+  .status{height:28px}
+  .lib,.queue{max-height:none}
+  .lgrid,.qlist{max-height:520px}
+  .lgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .center{overflow:visible}
+  .dlg-m{grid-template-columns:1fr}.dnav{display:none}
+  .g2,.g3,.prov{grid-template-columns:1fr}
+  .lora{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<!-- Icon sprite: thin-stroke line icons, drawn for this mockup -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9.5" cy="17" r="2.2"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5zM12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M20 16l-4.5-4.5L6 19"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 11v2M7 9v6M10 6v12M13 9v6M16 7v10M19 10.5v3"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-libadd" viewBox="0 0 24 24"><path d="M4 7h12M4 11.5h9M4 16h6M17.5 13.5v7M14 17h7"/></symbol>
+  <symbol id="i-reuse" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L19.5 9M19.5 4.5V9H15M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4.5 15M4.5 19.5V15H9"/></symbol>
+  <symbol id="i-tovideo" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3M8 9.8l3.3 2.2L8 14.2z"/></symbol>
+  <symbol id="i-extend" viewBox="0 0 24 24"><path d="M4 12h11M11.5 8l4 4-4 4M19.5 5v14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 4l1.5 4.6L17 10l-4.5 1.4L11 16l-1.5-4.6L5 10l4.5-1.4zM18 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="M10 7l5 5-5 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-top" viewBox="0 0 24 24"><path d="M8.5 4.5 4 7l1.8 4 2.2-1v9.5h8V10l2.2 1L20 7l-4.5-2.5c-.5 1.5-1.9 2.5-3.5 2.5S9 6 8.5 4.5z"/></symbol>
+  <symbol id="i-bottom" viewBox="0 0 24 24"><path d="M7 4h10l1 15.5h-4L12 10l-2 9.5H6zM7 7.5h10"/></symbol>
+  <symbol id="i-dress" viewBox="0 0 24 24"><path d="M9.5 3.5v3.5L8 10 5 20h14l-3-10-1.5-3V3.5M9.5 7h5"/></symbol>
+  <symbol id="i-coat" viewBox="0 0 24 24"><path d="M9 4l3 3 3-3 4 2.5V20h-4.5M9 4 5 6.5V20h4.5M12 7v13M9.5 20h5"/></symbol>
+  <symbol id="i-shoe" viewBox="0 0 24 24"><path d="M3.5 16.5V11c2 0 3 .5 4.5 2l3.5-5 1.5 1c-.5 1.5 0 3 2 4.5l4 1.5c1 .4 1.5 1 1.5 2v.5zM3.5 19.5h17"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8.5h14l-1 11H6zM9 8.5V7a3 3 0 0 1 6 0v1.5"/></symbol>
+  <symbol id="i-jewel" viewBox="0 0 24 24"><path d="M7 4.5c0 5 2 8 5 8s5-3 5-8M12 12.5V14M12 14l-2 2.5 2 3 2-3z"/></symbol>
+  <symbol id="i-watch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M9.5 7.8 10 4h4l.5 3.8M9.5 16.2 10 20h4l.5-3.8M12 10.5V12l1 1"/></symbol>
+  <symbol id="i-glasses" viewBox="0 0 24 24"><circle cx="7" cy="14" r="3"/><circle cx="17" cy="14" r="3"/><path d="M10 14h4M4 14l1.5-6M20 14l-1.5-6"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M4 17.5h16M6.5 17.5c0-6 2-9.5 5.5-9.5s5.5 3.5 5.5 9.5M7 14h10"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M17 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1H10"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-guides" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 9.5v5M9.5 12h5"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5h14M12 6.5v12M9 18.5h6"/></symbol>
+  <symbol id="i-frames" viewBox="0 0 24 24"><rect x="3" y="7" width="7.5" height="10" rx="1"/><rect x="13.5" y="7" width="7.5" height="10" rx="1"/><path d="M10.5 12h3"/></symbol>
+  <symbol id="i-refs" viewBox="0 0 24 24"><rect x="3.5" y="8" width="11" height="11" rx="1.5"/><path d="M7.5 5h10.5a2 2 0 0 1 2 2v10"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-stack" viewBox="0 0 24 24"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5M9 20.5h6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4"/></symbol>
+  <symbol id="i-shotlist" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h7"/><rect x="3.5" y="5" width="3" height="3" rx=".6"/><rect x="3.5" y="10.5" width="3" height="3" rx=".6"/><rect x="3.5" y="16" width="3" height="3" rx=".6"/></symbol>
+  <symbol id="i-seq" viewBox="0 0 24 24"><rect x="3.5" y="8" width="5" height="8" rx="1"/><rect x="9.5" y="8" width="5" height="8" rx="1"/><rect x="15.5" y="8" width="5" height="8" rx="1"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- ======== Top bar ======== -->
+  <header class="top">
+    <div class="brand"><span class="h3">H3<sup>v0.9</sup></span><span class="st">Studio</span></div>
+    <nav class="tabs" role="tablist" aria-label="Çalışma alanları">
+      <button class="tab" role="tab" data-tab="gorsel"><span class="n">01</span>Görsel</button>
+      <button class="tab" role="tab" data-tab="video"><span class="n">02</span>Video</button>
+      <button class="tab" role="tab" data-tab="giydirme"><span class="n">03</span>Giydirme<span class="new">YENİ</span></button>
+      <button class="tab" role="tab" data-tab="film"><span class="n">04</span>Film Ajanı</button>
+      <button class="tab" role="tab" data-tab="projeler"><span class="n">05</span>Projeler</button>
+    </nav>
+    <div class="sp"></div>
+    <div class="pill drive tip" data-tip="Çıktılar Drive'ım/H3Studio klasörüne kaydediliyor"><svg class="ic s"><use href="#i-cloud"/></svg><span class="t">Drive</span><span class="led on pulse" style="width:5px;height:5px"></span></div>
+    <div class="pill"><span class="led on"></span>ComfyUI · bağlı</div>
+    <div class="pill gpu"><svg class="ic s" style="color:var(--t3)"><use href="#i-cpu"/></svg><span class="mono">L4 · 24 GB</span><span class="vram" title="VRAM 17,8 / 24 GB"><i></i></span></div>
+    <button class="ib plate" id="openSettings" aria-label="Ayarlar" title="Ayarlar"><svg class="ic"><use href="#i-sliders"/></svg></button>
+  </header>
+
+  <main class="ws">
+    <!-- ======== Library ======== -->
+    <aside class="tile lib" aria-label="Kütüphane">
+      <div class="th">
+        <span class="ix">L</span><span class="tt">Kütüphane</span><span class="sp"></span>
+        <button class="ib sm tip" data-tip="Yeni klasör" id="newFolder" aria-label="Yeni klasör"><svg class="ic s"><use href="#i-folder-plus"/></svg></button>
+        <button class="btn sm" id="uploadBtn"><svg class="ic s"><use href="#i-upload"/></svg>Yükle</button>
+      </div>
+      <div class="crumb" id="crumb"></div>
+      <div class="folders" id="folders">
+        <button class="folder" data-folder="Giydirme seti"><svg class="ic s"><use href="#i-folder"/></svg><span><span class="nm">Giydirme seti</span><br><span class="ct">5 öğe</span></span></button>
+        <button class="folder" data-folder="Sahneler"><svg class="ic s"><use href="#i-folder"/></svg><span><span class="nm">Sahneler</span><br><span class="ct">3 öğe</span></span></button>
+      </div>
+      <div class="filt"><div class="seg full" data-seg="libfilter">
+        <button data-v="all" aria-pressed="true">Tümü</button><button data-v="img">Görsel</button><button data-v="vid">Video</button><button data-v="aud">Ses</button>
+      </div></div>
+      <div class="drop" id="drop"><svg class="ic l"><use href="#i-upload"/></svg><span>Görsel, video veya ses dosyalarını buraya bırak</span></div>
+      <div class="lgrid" id="lgrid"></div>
+    </aside>
+
+    <!-- ======== Center ======== -->
+    <section class="center" id="center">
+
+      <!-- ===== 01 Görsel ===== -->
+      <div class="view" data-view="gorsel">
+        <div class="bento">
+          <div class="col">
+            <div class="tile">
+              <div class="th"><span class="ix">A</span><span class="tt">Monitör</span><span class="badge">Son çıktı</span><span class="sp"></span>
+                <button class="ib sm tip" data-tip="Güvenli alan kılavuzları" data-guides aria-label="Kılavuzlar"><svg class="ic s"><use href="#i-guides"/></svg></button>
+              </div>
+              <div class="monwrap"><div class="mon"><div class="frame" data-arframe="gorsel">
+                <div class="thumb studio-bg scene"><div class="figure" style="left:50%;transform:translateX(-50%);top:9%;height:86%"><i class="f-hair"></i><i class="f-arml"></i><i class="f-armr"></i><i class="f-neck"></i><i class="f-torso"></i><i class="f-legs"></i><i class="f-dress"></i><i class="f-head"></i><i class="f-chain"></i><i class="f-shoes"></i></div></div>
+                <div class="guides"><div class="th3"></div><div class="a"></div><div class="t"></div><div class="x"></div></div>
+                <div class="osd tl"><span class="lb">KARE</span>0001</div>
+                <div class="osd tr"><span data-arro="gorsel">2048 × 1152</span><span class="dim">·</span><span data-arlbl="gorsel">16:9</span></div>
+                <div class="osd bl"><span class="dim">duzenle_0412.png</span></div>
+                <div class="osd br"><span class="dim">seed</span>482913007</div>
+              </div></div></div>
+            </div>
+            <div class="tile">
+              <div class="th"><span class="ix">B</span><span class="tt">Yazım</span><span class="sp"></span><span class="lbl dim">P-H3-Image</span></div>
+              <div class="tb">
+                <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+                  <div class="seg" data-seg="gmode"><button data-v="t2i">Metinden görsel</button><button data-v="edit" aria-pressed="true">Düzenle</button></div>
+                  <span class="hint">Referanslarla, en fazla 8 görsel · 1. görsel düzenlenir</span>
+                </div>
+                <div id="gTray" style="margin-top:14px">
+                  <div class="lane"><div class="ln"><span class="lbl">Görsel</span><span class="ct" id="gCount">3 / 8</span></div><div class="items" id="gItems"></div></div>
+                </div>
+                <div id="gNoTray" class="hint" style="margin-top:14px" hidden>Yalnızca metin — referans görsel kullanılmaz.</div>
+                <div class="pe" style="margin-top:14px" data-pe><div class="pe-bd"></div><textarea spellcheck="false" aria-label="Prompt">@Görsel1'deki modeli @Görsel2'deki siyah saten elbiseyle giydir; @Görsel3'teki stüdyo fonunda, yumuşak kontra ışık, sakin bir duruş.</textarea>
+                  <div class="foot"><span class="hint">@ ile referans ekle</span><span class="sp"></span><span class="mono" data-count></span></div></div>
+                <div data-improve="gorsel"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="tile">
+              <div class="th"><span class="ix">C</span><span class="tt">Kontrol yüzeyi</span><span class="sp"></span><span class="lbl dim">Görsel</span></div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.01</span><span class="lbl">En-boy oranı</span></div><div class="pad" data-fill="aspect" data-seg="ar-gorsel"></div></div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.02</span><span class="lbl">Görsel boyutu · uzun kenar</span></div>
+                <div class="pad" data-seg="gsize" style="grid-template-columns:repeat(5,1fr)">
+                  <button class="sm" data-v="1K">1K<span class="s">1024</span></button><button class="sm" data-v="1.3K">1.3K<span class="s">1328</span></button><button class="sm" data-v="1.6K">1.6K<span class="s">1664</span></button><button class="sm" data-v="2K" aria-pressed="true">2K<span class="s">2048</span></button><button class="sm" data-v="2.7K">2.7K<span class="s">2720</span></button>
+                </div>
+                <div class="hint" style="margin-top:10px;display:flex;gap:6px;align-items:center"><svg class="ic s"><use href="#i-info"/></svg>P-H3 2K ve üstünde en iyisi</div>
+              </div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.03</span><span class="lbl">Seed</span></div>
+                <div class="inrow"><input class="in mono" placeholder="boş = rastgele" data-seed><button class="ib plate" data-dice aria-label="Rastgele seed"><svg class="ic"><use href="#i-dice"/></svg></button></div>
+              </div>
+              <div class="actbar">
+                <div class="sum"><div><span class="lbl dim">Görev</span><b data-sum="gtask">DÜZENLE</b></div><div><span class="lbl dim">Çıktı</span><b data-sum="gout">2K · 16:9</b></div></div>
+                <button class="btn-p" data-create="gorsel"><svg class="ic"><use href="#i-image"/></svg>Görsel oluştur<span class="kbd">⌘↵</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 02 Video ===== -->
+      <div class="view" data-view="video">
+        <div class="bento">
+          <div class="col">
+            <div class="tile">
+              <div class="th"><span class="ix">A</span><span class="tt">Monitör</span><span class="badge m" id="vTask">REF2VA</span><span class="sp"></span>
+                <button class="ib sm tip" data-tip="Güvenli alan kılavuzları" data-guides aria-label="Kılavuzlar"><svg class="ic s"><use href="#i-guides"/></svg></button>
+              </div>
+              <div class="monwrap"><div class="mon"><div class="frame" data-arframe="video">
+                <div class="thumb t-night scene" data-t="night" data-v="mon"></div>
+                <div class="guides"><div class="th3"></div><div class="a"></div><div class="t"></div><div class="x"></div></div>
+                <div class="osd tl"><span class="lb">TC</span><span id="vTC">00:00:04:06</span></div>
+                <div class="osd tr"><span data-arro="video">1280 × 720</span><span class="dim">·</span><span data-arlbl="video">16:9</span><span class="dim">· 24 fps</span></div>
+                <div class="osd bl"><span class="dim">sahne_01.mp4</span></div>
+                <div class="meters"><i><b id="mL" style="--h:46%"></b></i><i><b id="mR" style="--h:38%"></b></i></div>
+              </div></div>
+              <div class="transport">
+                <button class="ib plate sm" id="vPlay" aria-label="Oynat"><svg class="ic s"><use href="#i-play"/></svg></button>
+                <span class="tc" id="vTC2">00:04<span> / 00:10</span></span>
+                <div class="scrub" id="vScrub" style="--pp:41%"><div class="tk"></div><div class="fill"></div><div class="head"></div></div>
+                <span class="lbl dim">48 kHz</span>
+              </div></div>
+            </div>
+            <div class="tile">
+              <div class="th"><span class="ix">B</span><span class="tt">Yazım</span><span class="sp"></span><span class="lbl dim">MiniMax H3</span></div>
+              <div class="tb">
+                <div class="tray"><div class="modecards" data-seg="vmode">
+                  <button class="mc" data-v="ref" aria-pressed="true"><span class="led"></span><svg class="ic l"><use href="#i-refs"/></svg><span class="nm">Referans</span><span class="sb">Ref2VA · 9 görsel / 3 video / 3 ses</span></button>
+                  <button class="mc" data-v="fl"><span class="led"></span><svg class="ic l"><use href="#i-frames"/></svg><span class="nm">İlk / son kare</span><span class="sb">I2VA · FL2VA · ilk, son veya ikisi</span></button>
+                  <button class="mc" data-v="t2v"><span class="led"></span><svg class="ic l"><use href="#i-text"/></svg><span class="nm">Metin</span><span class="sb">T2VA · yalnızca metin</span></button>
+                </div></div>
+                <div id="vRef" style="margin-top:10px">
+                  <div class="lane"><div class="ln"><span class="lbl">Görsel</span><span class="ct" id="vcImg">2 / 9</span></div><div class="items" id="vImg"></div></div>
+                  <div class="lane"><div class="ln"><span class="lbl">Video</span><span class="ct" id="vcVid">1 / 3</span></div><div class="items" id="vVid"></div></div>
+                  <div class="lane"><div class="ln"><span class="lbl">Ses</span><span class="ct" id="vcAud">1 / 3</span></div><div class="items" id="vAud"></div></div>
+                </div>
+                <div id="vFL" hidden style="margin-top:14px">
+                  <div class="seg" data-seg="flpick"><button data-v="first" aria-pressed="true">İlk kare</button><button data-v="last">Son kare</button><button data-v="both">İkisi</button></div>
+                  <div class="frames2">
+                    <div class="fslot" id="fsFirst"><div class="thumb t-portrait" data-t="portrait" style="position:absolute;inset:0"></div><div class="osd tl"><span class="lb">İLK KARE</span></div><div class="osd bl"><span class="dim">model_ayse.jpg</span></div></div>
+                    <div class="fslot empty off" id="fsLast"><span>Son kare · bırak veya seç</span></div>
+                  </div>
+                </div>
+                <div id="vT2V" hidden class="hint" style="margin-top:14px">Yalnızca metin — referans kullanılmaz. Sahneyi, kamerayı ve sesi prompt içinde tarif et.</div>
+                <div class="pe" style="margin-top:14px" data-pe><div class="pe-bd"></div><textarea spellcheck="false" aria-label="Prompt">@Görsel1 gece İstanbul'da bir çatı katında, rüzgârda saçları uçuşuyor; kamera yavaşça etrafında dönüyor; uzaktan şehir uğultusu ve hafif piyano.</textarea>
+                  <div class="foot"><span class="hint">@ ile referans ekle</span><span class="sp"></span><span class="mono" data-count></span></div></div>
+                <div data-improve="video"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="tile">
+              <div class="th"><span class="ix">C</span><span class="tt">Kontrol yüzeyi</span><span class="sp"></span><span class="lbl dim">Video</span></div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.01</span><span class="lbl">En-boy oranı</span></div><div class="pad" data-fill="aspect" data-seg="ar-video"></div>
+                <div class="fl" style="margin-top:16px"><span class="lbl">Çözünürlük</span></div>
+                <div class="seg full" data-seg="vres" style="margin-top:9px"><button class="m" data-v="480P">480P</button><button class="m" data-v="720P" aria-pressed="true">720P</button><button class="m" data-v="1080P">1080P</button></div>
+              </div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.02</span><span class="lbl">Süre</span></div>
+                <div class="knobwrap"><div class="knob" data-knob="vdur" data-min="3" data-max="15" data-step="1" data-val="10" role="slider" aria-label="Süre" tabindex="0"></div>
+                  <div class="knob-ro"><span class="big"><span data-kout="vdur">10</span><small>sn</small></span><span class="hint">3–15 sn · sürükle veya ok tuşları</span></div></div>
+                <div class="hint" style="margin-top:12px;display:flex;gap:6px;align-items:flex-start"><svg class="ic s" style="margin-top:1px"><use href="#i-info"/></svg><span>uzatmada ilk <span class="mono">0,9 sn</span> ek yeri olarak kesilir</span></div>
+              </div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.03</span><span class="lbl">Hareket</span></div>
+                <div class="field"><span class="fl"><span class="k">Hareket yoğunluğu</span></span>
+                  <div class="seg full" data-seg="vmot"><button data-v="0">Kapalı (dram)</button><button data-v="1">Düşük</button><button data-v="2" aria-pressed="true">Orta</button><button data-v="3">Yüksek</button></div></div>
+                <div class="field"><span class="fl"><span class="k">Yönetmen becerisi</span></span>
+                  <div class="dd" data-dd="skill" data-options="Kullanma|Dövüş sahnesi|Yoğun aksiyon|Uzun plan aksiyon|Sinematik çatışma|Dram sahnesi|Durum draması|POV anlatım" data-value="Dram sahnesi"></div></div>
+              </div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.04</span><span class="lbl">Üretim</span></div>
+                <div class="swrow"><div class="tx"><span class="k">Hızlı mod</span><span class="hint">Daha az adım, daha hızlı önizleme</span></div><span class="ro" id="stepsRo"><span>12</span><small>adım</small></span><button class="sw" role="switch" aria-checked="false" data-sw="fast" aria-label="Hızlı mod"></button></div>
+                <div class="field" style="margin-top:16px"><span class="fl"><span class="k">Seed</span></span>
+                  <div class="inrow"><input class="in mono" placeholder="boş = rastgele" data-seed><button class="ib plate" data-dice aria-label="Rastgele seed"><svg class="ic"><use href="#i-dice"/></svg></button></div></div>
+              </div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.05</span><span class="lbl">Ses</span><span class="sp"></span><span class="badge mint">Yeni</span></div>
+                <div class="field"><span class="fl"><span class="k">Ses kalitesi</span></span>
+                  <div class="seg full" data-seg="aq"><button data-v="std" aria-pressed="true">Standart</button><button data-v="hi">Yüksek</button></div>
+                  <span class="hint" id="aqHint"><span class="mono">44,1 kHz · AAC 192 kbps</span></span></div>
+                <div class="swrow" style="margin-top:14px"><div class="tx"><span class="k">Ses iyileştirme</span><span class="hint">gürültü azaltma + süper çözünürlük</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Ses iyileştirme"></button></div>
+              </div>
+              <div class="actbar">
+                <div class="sum"><div><span class="lbl dim">Görev</span><b data-sum="vtask">REF2VA</b></div><div><span class="lbl dim">Çıktı</span><b data-sum="vout">720P · 10 sn</b></div></div>
+                <button class="btn-p" data-create="video"><svg class="ic"><use href="#i-video"/></svg>Video oluştur</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 03 Giydirme (fitting rig) ===== -->
+      <div class="view" data-view="giydirme">
+        <div class="tile righead">
+          <div>
+            <div class="row" style="gap:10px"><h2>Sanal prova</h2><span class="badge mint">Yeni</span></div>
+            <div class="meth"><svg class="ic s"><use href="#i-info"/></svg><span><span class="lbl dim" style="margin-right:6px">Yöntem</span>P-H3-Image çoklu referans düzenleme → isteğe bağlı H3 ile videoya</span></div>
+          </div>
+          <div>
+            <div class="hwlbl"><span class="lbl">Çıktı</span><span class="lbl dim" id="outHint">tek kare</span></div>
+            <div class="tray hwt" data-seg="fitout">
+              <button class="hwk" data-v="img" aria-pressed="true"><span class="led"></span><span class="nm"><svg class="ic s"><use href="#i-image"/></svg>Görsel</span><span class="sb">P-H3-Image · 2K</span></button>
+              <button class="hwk" data-v="vid"><span class="led"></span><span class="nm"><svg class="ic s"><use href="#i-video"/></svg>Video</span><span class="sb">+ H3 · 3–15 sn</span></button>
+            </div>
+          </div>
+          <button class="btn-p" data-create="giydirme" style="height:52px;padding:0 22px 0 24px"><svg class="ic"><use href="#i-check"/></svg>Giydir<span class="kbd">⌘↵</span></button>
+        </div>
+
+        <div class="rig">
+          <div class="tile">
+            <div class="th"><span class="ix">M</span><span class="tt">Model</span><span class="lbl dim">S00</span><span class="sp"></span>
+              <button class="ib sm tip" data-tip="Kılavuzlar" data-guides aria-label="Kılavuzlar"><svg class="ic s"><use href="#i-guides"/></svg></button></div>
+            <div class="monwrap">
+              <div class="modelmon thumb studio-bg" id="modelmon">
+                <div class="ruler"></div>
+                <div class="guides"><div class="gl" style="top:21%"><span>OMUZ</span></div><div class="gl" style="top:36%"><span>BEL</span></div><div class="gl" style="top:46%"><span>KALÇA</span></div><div class="gl" style="top:66%"><span>ETEK</span></div></div>
+                <div class="figure" id="fitFigure"><i class="f-hair"></i><i class="f-arml"></i><i class="f-armr"></i><i class="f-neck"></i><i class="f-torso"></i><i class="f-legs"></i><i class="f-dress" data-part="S03"></i><i class="f-head"></i><i class="f-chain" data-part="S07"></i><i class="f-shoes" data-part="S05"></i></div>
+                <div class="kp" style="left:38%;top:21%"></div><div class="kp" style="left:62%;top:21%"></div><div class="kp" style="left:41%;top:46%"></div><div class="kp" style="left:59%;top:46%"></div>
+                <div class="callout" data-co="S07" style="left:50%;top:20%"><span class="dot"></span><span class="ln" style="width:42px"></span><span class="tg">S07 · Takı</span></div>
+                <div class="callout r" data-co="S03" style="right:50%;top:40%"><span class="dot"></span><span class="ln" style="width:46px"></span><span class="tg">S03 · Elbise</span></div>
+                <div class="callout" data-co="S05" style="left:56%;top:89%"><span class="dot"></span><span class="ln" style="width:30px"></span><span class="tg">S05 · Ayakkabı</span></div>
+                <div class="osd tl" style="left:26px"><span class="lb">PROVA</span><span id="fitTC">KARE 0001</span></div>
+                <div class="osd tr"><span id="fitRes">1536 × 2048</span><span class="dim">· 3:4</span></div>
+                <div class="locks" id="locks"></div>
+              </div>
+              <div class="mm-foot">
+                <div class="thumb t-portrait" data-t="portrait" style="width:34px;height:34px;border-radius:7px;flex:none"></div>
+                <div class="fn"><b>Ayşe</b><span>model_ayse.jpg · 1024 × 1365</span></div>
+                <button class="btn sm">Değiştir</button>
+              </div>
+            </div>
+          </div>
+          <div class="tile matrix">
+            <div class="th"><span class="ix">P</span><span class="tt">Parça yuvaları</span><span class="sp"></span><span class="mono" style="font-size:11px;color:var(--t3)"><b id="slotCount" style="color:var(--t1);font-weight:500">3</b> / 10 dolu</span></div>
+            <div id="matrix"></div>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="th"><span class="ix">K</span><span class="tt">Prova kontrolleri</span><span class="sp"></span><span class="lbl dim" id="surfMode">Görsel çıktı</span></div>
+          <div class="surface">
+            <div class="cell c5 first"><div class="mod-h"><span class="ix">K.01</span><span class="lbl">Korunacaklar</span></div>
+              <div class="chips" id="keepChips">
+                <button class="chip" aria-pressed="true" data-chip="Yüz"><span class="led"></span>Yüz</button>
+                <button class="chip" aria-pressed="true" data-chip="Saç"><span class="led"></span>Saç</button>
+                <button class="chip" aria-pressed="true" data-chip="Poz"><span class="led"></span>Poz</button>
+                <button class="chip" aria-pressed="false" data-chip="Arka plan"><span class="led"></span>Arka plan</button>
+                <button class="chip" aria-pressed="true" data-chip="Işık"><span class="led"></span>Işık</button>
+              </div></div>
+            <div class="cell c3"><div class="mod-h"><span class="ix">K.02</span><span class="lbl">Uyum</span></div>
+              <div class="seg full" data-seg="fit"><button data-v="Dar">Dar</button><button data-v="Normal" aria-pressed="true">Normal</button><button data-v="Bol">Bol</button></div></div>
+            <div class="cell c4"><div class="mod-h"><span class="ix">K.03</span><span class="lbl">Ayıklama</span></div>
+              <div class="swrow"><div class="tx"><span class="k">Kıyafeti fotoğraftan ayıkla</span><span class="hint">Giyilmiş fotoğraftaki kıyafeti önce ayırır</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Kıyafeti fotoğraftan ayıkla"></button></div></div>
+            <div class="cell c7 first rowtop"><div class="mod-h"><span class="ix">K.04</span><span class="lbl">Görsel boyutu</span><span class="sp"></span><span class="hint">P-H3 2K ve üstünde en iyisi</span></div>
+              <div class="seg full" data-seg="fsize"><button class="m" data-v="1K">1K</button><button class="m" data-v="1.3K">1.3K</button><button class="m" data-v="1.6K">1.6K</button><button class="m" data-v="2K" aria-pressed="true">2K</button><button class="m" data-v="2.7K">2.7K</button></div></div>
+            <div class="cell c5 rowtop"><div class="mod-h"><span class="ix">K.05</span><span class="lbl">Ek talimat</span><span class="sp"></span><span class="lbl dim">isteğe bağlı</span></div>
+              <input class="in" placeholder="örn. elbise askıları ince, kolye köprücük kemiğinde" value=""></div>
+          </div>
+          <div class="vband" id="vband"><div>
+            <div class="bandh"><span class="led on"></span><span class="lbl" style="color:var(--t2)">Video çıktısı</span><span class="hint">H3 · ilk kare olarak prova sonucu kullanılır</span></div>
+            <div class="surface">
+              <div class="cell c3 first"><div class="mod-h"><span class="ix">V.01</span><span class="lbl">Süre</span></div>
+                <div class="knobwrap"><div class="knob" data-knob="fdur" data-min="3" data-max="15" data-step="1" data-val="8" role="slider" aria-label="Süre" tabindex="0" style="width:64px;height:64px"></div>
+                <div class="knob-ro"><span class="big" style="font-size:22px"><span data-kout="fdur">8</span><small>sn</small></span><span class="hint">3–15 sn</span></div></div></div>
+              <div class="cell c5"><div class="mod-h"><span class="ix">V.02</span><span class="lbl">Hareket</span></div>
+                <div class="seg" data-seg="fmove"><button data-v="Podyum yürüyüşü" aria-pressed="true">Podyum yürüyüşü</button><button data-v="360° dönüş">360° dönüş</button><button data-v="Poz değişimi">Poz değişimi</button><button data-v="Kumaş hareketi">Kumaş hareketi</button><button data-v="Serbest">Serbest</button></div></div>
+              <div class="cell c4"><div class="mod-h"><span class="ix">V.03</span><span class="lbl">Kamera · Çözünürlük</span></div>
+                <div class="seg full" data-seg="fcam"><button data-v="Sabit" aria-pressed="true">Sabit</button><button data-v="Yakınlaş">Yakınlaş</button><button data-v="Çevrele">Çevrele</button></div>
+                <div class="seg full" data-seg="fres" style="margin-top:8px"><button class="m" data-v="480P">480P</button><button class="m" data-v="720P" aria-pressed="true">720P</button><button class="m" data-v="1080P">1080P</button></div></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- ===== 04 Film Ajanı ===== -->
+      <div class="view" data-view="film">
+        <div class="tile fhead">
+          <div class="f-t">
+            <div class="row" style="gap:10px"><h2>Film Ajanı</h2><span class="badge m">Gemini · plan</span></div>
+            <p>Bir fikir ya da tam senaryo ve referans görseller → sahnelere ve 15 sn çekimlere bölünmüş, üretim hattında çekilip birleştirilmiş bir film.</p>
+          </div>
+          <div class="f-p">
+            <div class="hwlbl"><span class="lbl">Planlama şablonu</span><span class="lbl dim" id="tplHint">shotlist · sahne → 15 sn prompt → CUT</span></div>
+            <div class="tray tpl" data-seg="tpl">
+              <button class="hwk" data-v="def"><span class="led"></span><span class="nm"><svg class="ic s"><use href="#i-seq"/></svg>Varsayılan</span><span class="ds">≤60 sn kısa film · bölümlere ayrılır, üretilir, birleştirilir</span></button>
+              <button class="hwk" data-v="dir" aria-pressed="true"><span class="led"></span><span class="nm"><svg class="ic s"><use href="#i-shotlist"/></svg>Yönetmen shotlist'i</span><span class="ds">Stil öneki + numaralı sahneler · Characters → Scene → CUT 1/2/3</span></button>
+            </div>
+          </div>
+          <div class="fbtns">
+            <button class="btn" id="planBtn"><svg class="ic s"><use href="#i-spark"/></svg>Planı oluştur</button>
+            <button class="btn-p" id="prodBtn"><svg class="ic"><use href="#i-play"/></svg>Üretimi başlat</button>
+          </div>
+        </div>
+
+        <div class="tile">
+          <div class="th"><span class="ix">H</span><span class="tt">Üretim hattı</span><span class="sp"></span><span class="hint" id="pipeNote">Kapalı adımlar atlanır</span><span class="mono" style="font-size:11px;color:var(--t3)" id="pipeEta">toplam kalan ~6 dk 20 sn</span></div>
+          <div class="pipe" id="pipe"></div>
+        </div>
+
+        <div class="bento">
+          <div class="col">
+            <div class="tile">
+              <div class="th"><span class="ix">A</span><span class="tt">Fikir / senaryo</span><span class="sp"></span><span class="lbl dim">tam senaryo yapıştırılabilir</span></div>
+              <div class="tb">
+                <div class="pe" data-pe><div class="pe-bd"></div><textarea spellcheck="false" aria-label="Fikir veya senaryo" style="min-height:132px">@Görsel1 Ayşe, gece İstanbul'da bir çatı katında eski bir sesli mesajı dinler; rüzgâr saçlarını dağıtır, şehir altında uğuldar. Mesaj bittiğinde telefonu korkuluğa bırakır ve @Görsel2'deki merdivenden aşağı iner.</textarea>
+                  <div class="foot"><span class="hint">Karakterler, mekânlar ve ürünler için @ kullan</span><span class="sp"></span><span class="mono" data-count></span></div></div>
+                <div style="margin-top:12px">
+                  <div class="lane"><div class="ln"><span class="lbl">Karakter</span><span class="ct">1</span></div><div class="items" id="fChar"></div></div>
+                  <div class="lane"><div class="ln"><span class="lbl">Mekân</span><span class="ct">2</span></div><div class="items" id="fLoc"></div></div>
+                  <div class="lane"><div class="ln"><span class="lbl">Ürün</span><span class="ct">2</span></div><div class="items" id="fProd"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="tile" data-only="dir">
+              <div class="th"><span class="ix">S</span><span class="tt">Stil öneki</span><span class="sp"></span><button class="btn sm ghost" id="styleReset">Varsayılana dön</button></div>
+              <div class="tb">
+                <div class="stylebox"><textarea id="styleTxt" spellcheck="false" aria-label="Stil öneki"></textarea></div>
+                <div class="hint" style="margin-top:10px">Her prompt'un başına eklenir. Karakterler, kostüm, aksesuarlar ve durum çekimler arasında taşınır (süreklilik).</div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="tile">
+              <div class="th"><span class="ix">C</span><span class="tt">Kontrol yüzeyi</span><span class="sp"></span><span class="lbl dim">Film</span></div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.01</span><span class="lbl">Toplam süre</span><span class="sp"></span><span class="ro"><span data-out="fdurTotal">30</span><small>sn</small></span></div>
+                <input type="range" class="fd" id="filmDur" min="10" max="180" step="5" value="30" aria-label="Toplam süre">
+                <div class="ticks"></div><div class="scale"><span>10</span><span>60</span><span>120</span><span id="durMax">180</span></div>
+                <div class="hint" id="durNote" style="margin-top:8px">≈ 2 çekim × 15 sn</div>
+              </div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.02</span><span class="lbl">Planlayıcı</span></div>
+                <div class="pad" data-seg="planner" style="grid-template-columns:repeat(3,1fr)">
+                  <button class="sm" data-v="Gemini" aria-pressed="true" style="font-family:var(--sans);font-weight:500">Gemini<span class="s">API</span></button>
+                  <button class="sm" data-v="OpenAI uyumlu" style="font-family:var(--sans);font-weight:500">OpenAI uyumlu<span class="s">uç nokta</span></button>
+                  <button class="sm" data-v="Yerel" style="font-family:var(--sans);font-weight:500">Yerel<span class="s">H3 9B</span></button>
+                </div></div>
+              <div class="mod"><div class="mod-h"><span class="ix">C.03</span><span class="lbl">Görüntü</span></div>
+                <div class="field"><span class="fl"><span class="k">Çözünürlük</span></span><div class="seg full" data-seg="fres2"><button class="m" data-v="480P">480P</button><button class="m" data-v="720P" aria-pressed="true">720P</button><button class="m" data-v="1080P">1080P</button></div></div>
+                <div class="field"><span class="fl"><span class="k">Hareket yoğunluğu</span></span><div class="seg full" data-seg="fmot"><button data-v="0">Kapalı (dram)</button><button data-v="1" aria-pressed="true">Düşük</button><button data-v="2">Orta</button><button data-v="3">Yüksek</button></div></div>
+                <div class="field"><span class="fl"><span class="k">En-boy oranı</span></span><div class="seg full" data-seg="far"><button class="m" data-v="16:9" aria-pressed="true">16:9</button><button class="m" data-v="9:16">9:16</button><button class="m" data-v="1:1">1:1</button><button class="m" data-v="21:9">21:9</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+            <div class="tile">
+              <div class="th"><span class="ix">O</span><span class="tt">Hat seçenekleri</span><span class="hint">her biri isteğe bağlı · kapalı adımlar hatta atlanır</span><span class="sp"></span></div>
+              <div class="optgrid">
+              <div class="mod">
+                <div class="swrow"><div class="tx"><span class="k">Önce referans kareleri üret</span><span class="hint">P-H3-Image her çekim için referanslardan bir anahtar kare üretir</span></div><button class="sw" role="switch" aria-checked="false" data-sw="keyframes" aria-label="Önce referans kareleri üret"></button></div>
+                <div class="swrow"><div class="tx"><span class="k">Storyboard oluştur ve onay bekle</span><span class="hint" id="sbHint">Önce referans kareleri açılmalı</span></div><button class="sw" role="switch" aria-checked="false" aria-disabled="true" data-sw="storyboard" aria-label="Storyboard oluştur ve onay bekle"></button></div>
+                <div class="field" style="margin-top:14px" id="useAs"><span class="fl"><span class="k">Kareleri kullanma biçimi</span></span>
+                  <div class="seg full" data-seg="useas"><button data-v="I2VA">İlk kare olarak (I2VA)</button><button data-v="Ref2VA" aria-pressed="true">Referans olarak (Ref2VA)</button></div></div>
+                <div class="swrow" style="margin-top:16px"><div class="tx"><span class="k">Karakter sayfası üret</span><span class="hint">Referanslardan tutarlı karakter sayfası; her çekimde kullanılır</span></div><button class="sw" role="switch" aria-checked="false" data-sw="charsheet" aria-label="Karakter sayfası üret"></button></div>
+              </div>
+              <div class="mod">
+                <div class="field" style="margin-top:0"><span class="fl"><span class="k">Sahneler arası geçiş</span></span>
+                  <div class="seg full" data-seg="trans"><button data-v="Kesme" aria-pressed="true">Kesme</button><button data-v="Uzatma">Uzatma</button><button data-v="Otomatik">Otomatik</button></div>
+                  <span class="hint">Uzatma: önceki çekimin hareket bağlamıyla devam eder</span></div>
+                <div class="field"><span class="fl"><span class="k">Müzik</span></span>
+                  <div class="seg full" data-seg="music"><button data-v="Yok" aria-pressed="true">Yok</button><button data-v="Sahne başına">Sahne başına</button><button data-v="Tüm filme tek parça">Tüm filme tek parça</button></div></div>
+                <div class="swrow" style="margin-top:16px"><div class="tx"><span class="k">Diyalog</span><span class="hint">Replikler görüntüyle birlikte H3 ile seslendirilir</span></div><button class="sw" role="switch" aria-checked="true" data-sw="dialog" aria-label="Diyalog"></button></div>
+                <div class="swrow"><div class="tx"><span class="k">Son birleştirmede ses dengeleme</span><span class="hint">Çekimler arası ses seviyesini eşitler · <span class="mono">−14 LUFS</span></span></div><button class="sw" role="switch" aria-checked="true" data-sw="level" aria-label="Son birleştirmede ses dengeleme"></button></div>
+              </div>
+            </div>
+              </div>
+        <div class="tile sbmode" id="sbTile">
+          <div class="th"><span class="ix">B</span><span class="tt" id="sbTitle">Çekim şeridi</span><span class="badge" id="sbBadge">videolardan</span><span class="sp"></span>
+            <span class="hint" id="sbCount"></span><button class="btn sm" id="sbAll" hidden><svg class="ic s"><use href="#i-check"/></svg>Tümünü onayla</button></div>
+          <div class="sbstrip" id="sbstrip"></div>
+        </div>
+
+        <div class="tile">
+          <div class="th"><span class="ix">P</span><span class="tt">Plan</span><span class="badge m" id="planMeta">2 sahne · 3 prompt · 45 sn</span><span class="badge stale" id="planStale">süre değişti · planı yenile</span><span class="sp"></span><span class="lbl dim" id="planKind">Yönetmen shotlist'i</span></div>
+          <div id="planDir"></div>
+          <div id="planDef" hidden></div>
+          <div class="revise">
+            <input class="in" id="reviseIn" placeholder="Tek cümleyle düzelt — örn. “2. sahnede yağmur başlasın, kamera daha yakın olsun”">
+            <button class="btn" id="reviseBtn">Uygula</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 05 Projeler ===== -->
+      <div class="view" data-view="projeler">
+        <div class="tile">
+          <div class="projhead"><div><h2>Projeler</h2><p>Dizi, radyo tiyatrosu ve görsel roman çalışmaların tek yerde.</p></div><span class="sp"></span><button class="btn-p" id="newProj"><svg class="ic"><use href="#i-plus"/></svg>Yeni proje</button></div>
+          <div class="pgrid" id="pgrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== Results / render queue ======== -->
+    <aside class="tile queue" aria-label="Sonuçlar">
+      <div class="th"><span class="ix">Q</span><span class="tt">Sonuçlar</span><span class="lbl dim">Render kuyruğu</span><span class="sp"></span><button class="ib sm tip" data-tip="Kuyruğu temizle" aria-label="Kuyruğu temizle" id="qClear"><svg class="ic s"><use href="#i-trash"/></svg></button></div>
+      <div class="qsum"><div><span class="lbl dim">Çalışıyor</span><b id="qRun">1</b></div><div><span class="lbl dim">Sırada</span><b id="qWait">1</b></div><div><span class="lbl dim">Tamam</span><b id="qDone">4</b></div><div style="margin-left:auto;align-items:flex-end"><span class="lbl dim">VRAM</span><b style="font-size:13px">17,8<span style="color:var(--t4)"> / 24</span></b></div></div>
+      <div class="qlist" id="qlist"></div>
+    </aside>
+  </main>
+
+  <footer class="status">
+    <span class="s-i"><span class="led on" style="width:5px;height:5px"></span><b>ComfyUI</b> 127.0.0.1:8188</span>
+    <span class="s-i">kuyruk <b id="sbQ">1 çalışıyor · 1 sırada</b></span>
+    <span class="sp"></span>
+    <span class="s-i">VRAM <b>17,8 / 24 GB</b></span>
+    <span class="s-i"><svg class="ic s" style="width:12px;height:12px"><use href="#i-cloud"/></svg><b>Drive'ım/H3Studio</b></span>
+    <span class="s-i">P-H3-Image · MiniMax H3</span>
+  </footer>
+</div>
+
+<!-- ======== Settings dialog ======== -->
+<div class="dlg-back" id="dlgBack" aria-hidden="true">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dlg-h"><svg class="ic" style="color:var(--t3)"><use href="#i-sliders"/></svg><h3 id="dlgTitle">Ayarlar</h3><span class="sp"></span><button class="ib" data-close aria-label="Kapat"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-m">
+      <nav class="dnav" id="dnav">
+        <button class="on" data-sec="s-prov"><span class="n">01</span>Prompt iyileştirme</button>
+        <button data-sec="s-lora"><span class="n">02</span>LoRA grupları</button>
+        <button data-sec="s-drive"><span class="n">03</span>Depolama</button>
+        <button data-sec="s-conn"><span class="n">04</span>Bağlantı</button>
+      </nav>
+      <div class="dbody" id="dbody">
+        <section class="dsec" id="s-prov">
+          <h4>Prompt iyileştirme sağlayıcısı</h4>
+          <div class="hint">İyileştir düğmesi ve Film Ajanı planlayıcısı bu sağlayıcıyı kullanır.</div>
+          <div class="tray prov" data-seg="prov">
+            <button class="hwk" data-v="local" aria-pressed="true"><span class="led"></span><span class="nm">Yerel model</span><span class="sb">H3 resmi 9B · ComfyUI içinde · anahtar gerekmez</span></button>
+            <button class="hwk" data-v="gemini"><span class="led"></span><span class="nm">Gemini</span><span class="sb">API anahtarı ile</span></button>
+            <button class="hwk" data-v="openai"><span class="led"></span><span class="nm">OpenAI uyumlu uç nokta</span><span class="sb">OpenAI, OpenRouter, LM Studio, vLLM</span></button>
+          </div>
+          <div class="ppanel" data-pp="local">
+            <div class="g2">
+              <div class="field"><span class="fl"><span class="k">Model</span></span><div class="dd" data-dd="lmodel" data-options="H3-Prompt-9B (resmi)|H3-Prompt-9B · Q8|H3-Prompt-9B · Q4_K_M" data-value="H3-Prompt-9B (resmi)"></div></div>
+              <div class="field" style="margin-top:0"><span class="fl"><span class="k">MTP</span><span class="hint">çoklu token tahmini</span></span><div class="seg full" data-seg="mtp"><button class="m" data-v="auto" aria-pressed="true">auto</button><button class="m" data-v="off">off</button><button class="m" data-v="2">2</button><button class="m" data-v="3">3</button><button class="m" data-v="4">4</button></div></div>
+              <div class="field" style="margin-top:0"><span class="fl"><span class="k">Maks. uzunluk</span><span class="ro"><span data-out="maxlen">1024</span><small>token</small></span></span><input type="range" class="fd" min="256" max="4096" step="128" value="1024" data-fd="maxlen" aria-label="Maks. uzunluk"></div>
+              <div class="field" style="margin-top:0;justify-content:center"><div class="swrow"><div class="tx"><span class="k">Düşünme modu</span><span class="hint">Daha tutarlı, biraz daha yavaş</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Düşünme modu"></button></div></div>
+            </div>
+          </div>
+          <div class="ppanel" data-pp="gemini" hidden>
+            <div class="g2">
+              <div class="field"><span class="fl"><span class="k">API anahtarı</span></span><div class="inrow"><input class="in mono" type="password" id="gemKey" value="AIzaSyD-demo-anahtar-000000" aria-label="Gemini API anahtarı"><button class="btn" data-clear="gemKey">Temizle</button></div></div>
+              <div class="field" style="margin-top:0"><span class="fl"><span class="k">Model</span></span><div class="dd" data-dd="gmodel" data-options="gemini-2.5-flash|gemini-2.5-pro|gemini-2.5-flash-lite" data-value="gemini-2.5-flash"></div></div>
+            </div>
+            <div class="row" style="margin-top:14px"><button class="btn" data-verify><svg class="ic s"><use href="#i-check"/></svg>Doğrula</button><span class="vstat"></span></div>
+          </div>
+          <div class="ppanel" data-pp="openai" hidden>
+            <div class="g2">
+              <div class="field"><span class="fl"><span class="k">Uç nokta URL</span></span><input class="in mono" value="https://openrouter.ai/api/v1" aria-label="Uç nokta URL"></div>
+              <div class="field" style="margin-top:0"><span class="fl"><span class="k">API anahtarı</span></span><div class="inrow"><input class="in mono" type="password" id="oaKey" value="sk-or-demo-000000000000" aria-label="OpenAI API anahtarı"><button class="btn" data-clear="oaKey">Temizle</button></div></div>
+              <div class="field" style="margin-top:0"><span class="fl"><span class="k">Model</span></span><input class="in mono" value="qwen/qwen3-vl-30b-a3b-instruct" aria-label="Model"></div>
+              <div class="field" style="margin-top:0;justify-content:flex-end"><div class="row"><button class="btn" data-verify><svg class="ic s"><use href="#i-check"/></svg>Doğrula</button><span class="vstat"></span></div></div>
+            </div>
+          </div>
+          <div class="g3" style="margin-top:18px">
+            <div class="field"><span class="fl"><span class="k">Sıcaklık</span><span class="ro"><span data-out="temp">0,70</span></span></span><input type="range" class="fd" min="0" max="2" step="0.05" value="0.7" data-fd="temp" data-dec="2" aria-label="Sıcaklık"></div>
+            <div class="field" style="margin-top:0"><span class="fl"><span class="k">top_p</span><span class="ro"><span data-out="topp">0,90</span></span></span><input type="range" class="fd" min="0" max="1" step="0.01" value="0.9" data-fd="topp" data-dec="2" aria-label="top_p"></div>
+            <div class="field" style="margin-top:0"><span class="fl"><span class="k">Referans görsel kenarı</span></span><div class="seg full" data-seg="refedge"><button class="m" data-v="512">512</button><button class="m" data-v="768" aria-pressed="true">768</button><button class="m" data-v="1024">1024</button></div></div>
+          </div>
+          <div class="note"><svg class="ic s"><use href="#i-check"/></svg>Görsel sekmesinde de çalışır</div>
+        </section>
+
+        <section class="dsec" id="s-lora">
+          <h4>LoRA grupları</h4>
+          <div class="hint">Dram LoRA'ları her zaman açıktır; Aksiyon LoRA'ları hareket yoğunluğuyla ölçeklenir.</div>
+          <div class="lgrp"><div class="lgrp-h"><span class="lbl">Dram LoRA'ları</span><span class="badge">her zaman açık</span></div><div data-loras="drama"></div></div>
+          <div class="lgrp" style="margin-top:22px"><div class="lgrp-h"><span class="lbl">Aksiyon LoRA'ları</span><span class="badge mint">yoğunlukla ölçeklenir</span></div><div data-loras="action"></div></div>
+        </section>
+
+        <section class="dsec" id="s-drive">
+          <h4>Depolama (Google Drive)</h4>
+          <div class="hint">Colab oturumu kapansa da çıktıların ve ayarların kalır.</div>
+          <div class="swrow"><div class="tx"><span class="k">Çıktıları Drive'a kaydet</span><span class="hint">Her çıktı tamamlandığında kopyalanır</span></div><button class="sw" role="switch" aria-checked="true" aria-label="Çıktıları Drive'a kaydet"></button></div>
+          <div class="swrow"><div class="tx"><span class="k">Modelleri Drive'a yedekle ve oradan kullan</span><span class="hint">~60 GB Drive alanı gerekir · sonraki açılışlar çok daha hızlı</span></div><button class="sw" role="switch" aria-checked="false" aria-label="Modelleri Drive'a yedekle"></button></div>
+          <div class="swrow"><div class="tx"><span class="k">API anahtarlarını Drive'a kaydet</span><span class="hint">Şifrelenmeden saklanır; yalnızca kendi Drive'ında</span></div><button class="sw" role="switch" aria-checked="false" aria-label="API anahtarlarını Drive'a kaydet"></button></div>
+          <div class="path"><svg class="ic s"><use href="#i-folder"/></svg>Drive'ım/H3Studio</div>
+        </section>
+
+        <section class="dsec" id="s-conn">
+          <h4>Bağlantı</h4>
+          <div class="field" style="margin-top:12px;max-width:440px"><span class="fl"><span class="k">ComfyUI adresi</span><span class="vstat"><span class="led on"></span>bağlı · 38 ms</span></span><input class="in mono" value="http://127.0.0.1:8188" aria-label="ComfyUI adresi"></div>
+          <a class="link" href="#ayarlar" onclick="event.preventDefault();toast('ComfyUI arayüzü yeni sekmede açılır (demo)')">ComfyUI arayüzünü aç<svg class="ic s"><use href="#i-ext"/></svg></a>
+        </section>
+      </div>
+    </div>
+    <div class="dlg-f"><span class="hint mono">ayarlar · Drive'ım/H3Studio/config.json</span><span class="sp"></span><button class="btn ghost" data-close>İptal</button><button class="btn-p" id="saveSettings" style="height:36px;padding:0 18px">Kaydet</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"><span class="led on"></span><span id="toastTx"></span></div>
+
+<script>
+/* ===================== Helpers ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const icon = (id, cls = 'ic s') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+const upTR = s => s.toLocaleUpperCase('tr-TR');
+const fmtNum = (v, d) => Number(v).toFixed(d).replace('.', ',');
+let toastT;
+function toast(msg) {
+  $('#toastTx').textContent = msg;
+  $('#toast').classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $('#toast').classList.remove('on'), 2400);
+}
+window.toast = toast;
+
+/* ===================== CSS thumbnails ===================== */
+function waveHTML(n = 28, seed = 1) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const h = 18 + Math.abs(Math.sin(i * 1.7 + seed) * Math.cos(i * .45 + seed * 2)) * 82;
+    s += `<i style="height:${h.toFixed(0)}%"></i>`;
+  }
+  return `<div class="wave">${s}</div>`;
+}
+const FIG = `<i class="f-hair"></i><i class="f-arml"></i><i class="f-armr"></i><i class="f-neck"></i><i class="f-torso"></i><i class="f-legs"></i><i class="f-dress"></i><i class="f-head"></i><i class="f-chain"></i><i class="f-shoes"></i>`;
+const TH = {
+  portrait: ['t-portrait', '<span class="sil"></span>'],
+  dress: ['t-dress', '<i></i>'],
+  neck: ['t-neck', '<i></i>'],
+  shoe: ['t-shoe', '<i></i>'],
+  studio: ['t-studio', '<i></i>'],
+  runway: ['t-runway', '<i></i><b></b>'],
+  night: ['t-night', '<div class="city"></div><div class="sky"></div><div class="fig"></div>'],
+  nightw: ['t-night', '<div class="city"></div><div class="sky"></div>'],
+  audio: ['t-audio', null],
+  fit: ['studio-bg', `<div class="figure" style="left:50%;transform:translateX(-50%);top:7%;height:90%">${FIG}</div>`],
+  dark: ['t-dark', ''],
+  stairs: ['t-dark', '<i style="position:absolute;inset:0;background:repeating-linear-gradient(170deg,transparent 0 14%,rgba(255,255,255,.08) 14% 15%);clip-path:polygon(20% 100%,60% 20%,100% 20%,100% 100%)"></i><div class="fig" style="position:absolute;left:44%;top:30%;width:9%;height:44%;border-radius:40% 40% 10% 10%;background:linear-gradient(90deg,rgba(200,215,222,.3) 0 6%,#08090A 20%)"></div>'],
+  panels: ['t-panels', '<b style="left:6%;top:8%;width:40%;height:48%"></b><b style="left:50%;top:8%;width:44%;height:22%"></b><b style="left:50%;top:34%;width:44%;height:22%"></b><b style="left:6%;top:60%;width:88%;height:32%"></b>']
+};
+const NIGHT_VAR = { mon: 'right:27%;width:11%;height:64%', close: 'right:30%;width:30%;height:98%', small: '' };
+function paintThumb(el) {
+  const t = el.dataset.t; if (!TH[t] || el.dataset.painted) return;
+  el.classList.add('thumb', TH[t][0]);
+  el.insertAdjacentHTML('afterbegin', t === 'audio' ? waveHTML(26, (el.dataset.seed || 2) * 1) : TH[t][1]);
+  const v = el.dataset.v; if (v && NIGHT_VAR[v]) { const f = el.querySelector('.fig'); if (f) f.style.cssText = NIGHT_VAR[v]; }
+  el.dataset.painted = 1;
+}
+const thumb = (t, extra = '', cls = '') => `<div class="${cls}" data-t="${t}" ${extra}></div>`;
+const paintAll = (root = document) => $$('[data-t]', root).forEach(paintThumb);
+
+/* ===================== Library ===================== */
+const LIB = [
+  { f: 'model_ayse.jpg', k: 'img', t: 'portrait', sz: '1024×1365 · 412 KB', fo: 'Giydirme seti' },
+  { f: 'elbise_saten_siyah.png', k: 'img', t: 'dress', sz: '1200×1600 · 1,2 MB', fo: 'Giydirme seti' },
+  { f: 'kolye_ince_zincir.png', k: 'img', t: 'neck', sz: '1024×1024 · 640 KB', fo: 'Giydirme seti' },
+  { f: 'ayakkabi_stiletto.png', k: 'img', t: 'shoe', sz: '1024×1024 · 588 KB', fo: 'Giydirme seti' },
+  { f: 'studio_bg.jpg', k: 'img', t: 'studio', sz: '2048×1152 · 860 KB', fo: 'Giydirme seti' },
+  { f: 'podyum_yuruyus.mp4', k: 'vid', t: 'runway', d: '0:08', sz: '1280×720 · 9,4 MB', fo: 'Sahneler' },
+  { f: 'ambiyans_sehir.wav', k: 'aud', t: 'audio', d: '0:30', sz: '48 kHz · 5,3 MB', fo: 'Sahneler' },
+  { f: 'sahne_01.mp4', k: 'vid', t: 'night', d: '0:10', sz: '1280×720 · 12,1 MB', fo: 'Sahneler' }
+];
+const KIND = { img: 'GÖRSEL', vid: 'VİDEO', aud: 'SES' };
+let libFilter = 'all', libFolder = null;
+function renderLib() {
+  $('#lgrid').innerHTML = LIB.map((it, i) => `
+    <div class="li" data-i="${i}" data-k="${it.k}" data-fo="${it.fo}">
+      <div data-t="${it.t}" data-seed="${i}"><span class="kind">${KIND[it.k]}</span>${it.d ? `<span class="dur">${it.d}</span>` : ''}${it.k === 'vid' ? `<span class="playmark">${icon('play')}</span>` : ''}</div>
+      <div class="meta"><span class="fn" title="${it.f}">${it.f}</span><span class="sz">${it.sz}</span></div>
+      <button class="ref" data-ref="${i}">${icon('plus')}Referans</button>
+    </div>`).join('');
+  paintAll($('#lgrid'));
+  applyLibFilter();
+}
+function applyLibFilter() {
+  $$('.li').forEach(el => {
+    const okK = libFilter === 'all' || el.dataset.k === libFilter;
+    const okF = !libFolder || el.dataset.fo === libFolder;
+    el.classList.toggle('hide', !(okK && okF));
+  });
+  $('#crumb').innerHTML = libFolder
+    ? `<button data-root>Kütüphane</button>${icon('chevr')}<span class="cur">${libFolder}</span>`
+    : `<span class="cur">Kütüphane</span><span style="color:var(--t5)">·</span><span class="mono" style="font-size:10.5px">8 öğe</span>`;
+  $('#folders').hidden = !!libFolder;
+}
+
+/* ===================== Tabs + hash routing ===================== */
+const TABS = ['gorsel', 'video', 'giydirme', 'film', 'projeler'];
+let curTab = 'gorsel';
+function setTab(t, push = true) {
+  if (!TABS.includes(t)) return;
+  curTab = t;
+  $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $$('.view').forEach(v => v.classList.toggle('on', v.dataset.view === t));
+  $('#center').scrollTop = 0;
+  if (push) history.replaceState(null, '', '#' + t);
+}
+function applyHash() {
+  const parts = location.hash.slice(1).toLowerCase().split(/[\/&+,]/).filter(Boolean);
+  const t = parts.find(p => TABS.includes(p));
+  if (t) setTab(t, false);
+  const rest = parts.slice(t ? parts.indexOf(t) + 1 : 0);
+  if (t === 'giydirme' && rest.includes('video')) pressSeg('fitout', 'vid');
+  if (t === 'film' && rest.includes('storyboard')) { setSw('keyframes', true); setSw('storyboard', true); }
+  if (t === 'film' && rest.includes('varsayilan')) pressSeg('tpl', 'def');
+  if (parts.includes('ayarlar')) openDlg(); else if (dlgOpen) closeDlg(false);
+}
+
+/* ===================== Segmented controls ===================== */
+const onSeg = {};
+function pressSeg(name, v) {
+  const g = $(`[data-seg="${name}"]`); if (!g) return;
+  const b = $(`[data-v="${CSS.escape(v)}"]`, g); if (!b || b.disabled) return;
+  $$(':scope > [data-v]', g).forEach(x => x.setAttribute('aria-pressed', x === b));
+  onSeg[name] && onSeg[name](v, g);
+}
+const segVal = name => { const b = $(`[data-seg="${name}"] > [aria-pressed="true"]`); return b ? b.dataset.v : null; };
+
+/* ===================== Switches ===================== */
+const onSw = {};
+function setSw(name, on) {
+  const s = $(`[data-sw="${name}"]`); if (!s) return;
+  s.setAttribute('aria-checked', on);
+  onSw[name] && onSw[name](on, s);
+}
+const swOn = name => $(`[data-sw="${name}"]`)?.getAttribute('aria-checked') === 'true';
+
+/* ===================== Faders ===================== */
+function paintFader(r) {
+  const p = (r.value - r.min) / (r.max - r.min) * 100;
+  r.style.setProperty('--p', p + '%');
+  const key = r.dataset.fd; if (key) { const o = $(`[data-out="${key}"]`, r.closest('.field, .lora, .mod') || document); if (o) o.textContent = r.dataset.dec ? fmtNum(r.value, +r.dataset.dec) : r.value; }
+}
+
+/* ===================== Knobs ===================== */
+const onKnob = {};
+function initKnob(k) {
+  const min = +k.dataset.min, max = +k.dataset.max, step = +k.dataset.step || 1;
+  const size = k.offsetWidth || 76, R = size / 2 - 1, n = Math.round((max - min) / step) + 1;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const a = -135 + 270 * i / (n - 1);
+    html += `<span class="tk${i % 3 === 0 || i === n - 1 ? ' maj' : ''}" style="transform:rotate(${a}deg) translateY(-${R}px)"></span>`;
+  }
+  k.innerHTML = html + '<div class="cap"></div><div class="ptr"></div>';
+  const ticks = $$('.tk', k);
+  const set = v => {
+    v = Math.min(max, Math.max(min, Math.round(v / step) * step));
+    k.dataset.val = v; k.setAttribute('aria-valuenow', v);
+    const p = (v - min) / (max - min);
+    $('.ptr', k).style.transform = `rotate(${-135 + 270 * p}deg)`;
+    ticks.forEach((t, i) => t.classList.toggle('on', i <= Math.round(p * (n - 1))));
+    $$(`[data-kout="${k.dataset.knob}"]`).forEach(o => o.textContent = v);
+    onKnob[k.dataset.knob] && onKnob[k.dataset.knob](v);
+  };
+  k.setAttribute('aria-valuemin', min); k.setAttribute('aria-valuemax', max);
+  let sy = 0, sv = 0, drag = false;
+  k.addEventListener('pointerdown', e => { drag = true; sy = e.clientY; sv = +k.dataset.val; k.setPointerCapture(e.pointerId); k.focus(); });
+  k.addEventListener('pointermove', e => { if (drag) set(sv + (sy - e.clientY) / 9 * step); });
+  k.addEventListener('pointerup', () => drag = false);
+  k.addEventListener('wheel', e => { e.preventDefault(); set(+k.dataset.val + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+  k.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowRight'].includes(e.key)) { e.preventDefault(); set(+k.dataset.val + step); }
+    if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); set(+k.dataset.val - step); }
+  });
+  set(+k.dataset.val);
+}
+
+/* ===================== Dropdowns ===================== */
+function initDD(d) {
+  const opts = d.dataset.options.split('|'); const val = d.dataset.value || opts[0];
+  d.innerHTML = `<button class="dd-btn" aria-haspopup="listbox"><span class="v">${val}</span>${icon('chev', 'ic s')}</button>
+    <ul class="dd-list" role="listbox">${opts.map(o => `<li role="option" aria-selected="${o === val}"><span class="led on"></span>${o}</li>`).join('')}</ul>`;
+}
+
+/* ===================== Prompt editors (mention highlighting) ===================== */
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function paintPE(pe) {
+  const ta = $('textarea', pe), bd = $('.pe-bd', pe);
+  bd.innerHTML = esc(ta.value).replace(/@(Görsel|Video|Ses)\d+/g, '<mark>$&</mark>') + '\n ';
+  bd.scrollTop = ta.scrollTop;
+  const c = $('[data-count]', pe); if (c) c.textContent = `${ta.value.length} / 2000`;
+}
+
+/* ===================== Prompt improve blocks ===================== */
+const IMPROVED = {
+  video: `subject_definitions: [Görsel1] woman, late 20s, dark shoulder-length hair, black satin slip dress, thin silver chain necklace
+scene: rooftop terrace above Istanbul at night; Bosphorus bridge lights in soft bokeh; steady wind lifting her hair
+camera: slow 180° orbit at chest height, 35 mm, shallow depth of field, subtle handheld drift
+lighting: cool ambient city glow, soft rim light from frame-left, low-key contrast
+soundscape: distant city hum and wind gusts; sparse solo piano enters at 0:03, stays under the ambience`,
+  gorsel: `subject_definitions: [Görsel1] the same woman — identical face, hair and pose
+wardrobe: [Görsel2] black satin slip dress, accurate sheen and drape, thin straps
+scene: [Görsel3] seamless grey studio backdrop, soft floor falloff
+lighting: soft contre-jour key from behind-left, gentle fill, natural skin texture
+camera: 85 mm portrait, f/2.8, eye level, centred full-body framing`
+};
+function buildImprove(host) {
+  const key = host.dataset.improve;
+  host.innerHTML = `
+    <div class="improve">
+      <span class="k">${icon('spark')}Prompt iyileştirme</span>
+      <button class="sw" role="switch" aria-checked="true" data-sw="imp-${key}" aria-label="Prompt iyileştirme"></button>
+      <span class="sp"></span>
+      <button class="btn ibtn" data-imp="${key}">${icon('spark')}<span class="lb">İyileştir (önizleme)</span><span class="bar"></span></button>
+    </div>
+    <div class="ibox${key === 'video' ? ' open' : ''}" data-ibox="${key}">
+      <button class="ibox-h"><span class="k">İyileştirilmiş prompt</span><span class="badge stale" data-stale>değişti, yeniden iyileştirilecek</span><span class="sp"></span><span class="lbl dim">düzenlenebilir</span>${icon('chev', 'ic s ch')}</button>
+      <div class="ibox-b"><div><textarea spellcheck="false" aria-label="İyileştirilmiş prompt" placeholder="İyileştir'e bas — yapılandırılmış İngilizce prompt burada görünür.">${key === 'video' ? IMPROVED.video : ''}</textarea></div></div>
+    </div>`;
+  host.dataset.done = key === 'video' ? '1' : '';
+}
+async function runImprove(btn) {
+  const key = btn.dataset.imp, host = btn.closest('[data-improve]');
+  if (btn.dataset.busy) return; btn.dataset.busy = 1;
+  const lb = $('.lb', btn), bar = $('.bar', btn);
+  for (let p = 0; p <= 100; p += 5) { lb.textContent = `İyileştiriliyor… ${p}%`; bar.style.width = p + '%'; await sleep(55); }
+  const box = $('.ibox', host); box.classList.add('open');
+  const ta = $('textarea', box); ta.value = '';
+  const txt = IMPROVED[key] || IMPROVED.video;
+  for (let i = 0; i <= txt.length; i += 9) { ta.value = txt.slice(0, i); await sleep(8); }
+  ta.value = txt;
+  $('[data-stale]', box).classList.remove('show');
+  host.dataset.done = '1';
+  lb.textContent = 'İyileştir (önizleme)'; bar.style.width = '0'; delete btn.dataset.busy;
+  toast('Prompt iyileştirildi · yerel model (H3 resmi 9B)');
+}
+
+/* ===================== Aspect pads & monitors ===================== */
+const ASPECTS = [['Otomatik', null], ['16:9', 16 / 9], ['9:16', 9 / 16], ['1:1', 1], ['4:3', 4 / 3], ['3:4', 3 / 4], ['21:9', 21 / 9]];
+function arGlyph(r) { const W = 18, H = 18; let w, h; if (r >= 1) { w = W; h = Math.max(6, W / r); } else { h = H; w = Math.max(6, H * r); } return `<span class="ar" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"></span>`; }
+function fillAspect(pad) {
+  pad.style.gridTemplateColumns = 'repeat(4,1fr)';
+  pad.innerHTML = ASPECTS.map(([l, r], i) => i === 0
+    ? `<button class="wide" data-v="${l}" aria-pressed="true"><span class="ar" style="width:16px;height:11px;border-style:dashed"></span>${l}</button>`
+    : `<button data-v="${l}">${arGlyph(r)}${l}</button>`).join('');
+}
+const arRatio = l => (ASPECTS.find(a => a[0] === l) || [0, 16 / 9])[1] || 16 / 9;
+const SIZE_LONG = { '1K': 1024, '1.3K': 1328, '1.6K': 1664, '2K': 2048, '2.7K': 2720 };
+const RES_SHORT = { '480P': 480, '720P': 720, '1080P': 1080 };
+const r8 = x => Math.round(x / 8) * 8;
+function updateMonitor(tab) {
+  const lbl = segVal('ar-' + tab) || 'Otomatik', r = arRatio(lbl);
+  const fr = $(`[data-arframe="${tab}"]`); fr.style.setProperty('--ar', r); fr.classList.toggle('wide', r > 16 / 9 + .01);
+  let w, h;
+  if (tab === 'gorsel') { const L = SIZE_LONG[segVal('gsize')]; if (r >= 1) { w = L; h = r8(L / r); } else { h = L; w = r8(L * r); } }
+  else { const S = RES_SHORT[segVal('vres')]; if (r >= 1) { h = S; w = r8(S * r); } else { w = S; h = r8(S / r); } }
+  $(`[data-arro="${tab}"]`).textContent = `${w} × ${h}`;
+  $(`[data-arlbl="${tab}"]`).textContent = lbl;
+  updateSums();
+}
+function updateSums() {
+  const g = $('[data-sum="gtask"]'); if (g) g.textContent = segVal('gmode') === 'edit' ? 'Düzenle' : 'T2I';
+  $('[data-sum="gout"]').textContent = `${segVal('gsize')} · ${segVal('ar-gorsel') || 'Otomatik'}`;
+  const t = vTask(); $('[data-sum="vtask"]').textContent = t; $('#vTask').textContent = upTR(t);
+  $('[data-sum="vout"]').textContent = `${segVal('vres')} · ${$('[data-knob="vdur"]').dataset.val} sn`;
+}
+function vTask() {
+  const m = segVal('vmode');
+  if (m === 'ref') return 'Ref2VA';
+  if (m === 't2v') return 'T2VA';
+  return segVal('flpick') === 'both' ? 'FL2VA' : 'I2VA';
+}
+
+/* ===================== Reference trays ===================== */
+const refChip = (label, it, extra = '', cls = '') => `
+  <div class="rc ${cls}">${thumb(it.t, '', '')}<span class="tx"><b>${label}</b><span>${it.f}</span></span>${extra}<button class="x" aria-label="Kaldır">${icon('x')}</button></div>`;
+const byName = n => LIB.find(x => x.f === n);
+let gRefs = ['model_ayse.jpg', 'elbise_saten_siyah.png', 'studio_bg.jpg'];
+function renderG() {
+  let h = gRefs.map((f, i) => refChip(`Görsel ${i + 1}`, byName(f), i === 0 ? '<span class="badge" style="margin-right:2px">düzenlenen</span>' : '', i === 0 ? 'edit' : '')).join('');
+  for (let i = gRefs.length; i < 8; i++) h += `<span class="slot-e">${i + 1}</span>`;
+  $('#gItems').innerHTML = h; $('#gCount').textContent = `${gRefs.length} / 8`;
+  $$('#gItems .rc').forEach((c, i) => $('.x', c).onclick = () => { gRefs.splice(i, 1); renderG(); });
+  paintAll($('#gItems'));
+}
+let vRefs = { img: ['model_ayse.jpg', 'studio_bg.jpg'], vid: ['podyum_yuruyus.mp4'], aud: ['ambiyans_sehir.wav'] };
+let extendIdx = -1;
+function renderV() {
+  const lim = { img: 9, vid: 3, aud: 3 }, lab = { img: 'Görsel', vid: 'Video', aud: 'Ses' };
+  const host = { img: '#vImg', vid: '#vVid', aud: '#vAud' }, cnt = { img: '#vcImg', vid: '#vcVid', aud: '#vcAud' };
+  for (const k of ['img', 'vid', 'aud']) {
+    let h = vRefs[k].map((f, i) => refChip(`${lab[k]} ${i + 1}`, byName(f),
+      k === 'vid' ? `<button class="ext" aria-pressed="${extendIdx === i}" data-ext="${i}">Bu videoyu uzat</button>` : (byName(f).d ? `<span class="mono" style="font-size:10px;color:var(--t4)">${byName(f).d}</span>` : ''))).join('');
+    if (vRefs[k].length < lim[k]) h += `<span class="slot-e">${icon('plus')}</span>`;
+    $(host[k]).innerHTML = h; $(cnt[k]).textContent = `${vRefs[k].length} / ${lim[k]}`;
+    $$(host[k] + ' .rc').forEach((c, i) => $('.x', c).onclick = () => { vRefs[k].splice(i, 1); if (k === 'vid') extendIdx = -1; renderV(); });
+    paintAll($(host[k]));
+  }
+}
+function renderFilmRefs() {
+  const lane = (sel, arr) => { $(sel).innerHTML = arr.map(([l, f, t]) => refChip(l, { f, t })).join('') + `<span class="slot-e">${icon('plus')}</span>`; paintAll($(sel)); };
+  lane('#fChar', [['Görsel 1 · Ayşe', 'model_ayse.jpg', 'portrait']]);
+  lane('#fLoc', [['Görsel 2 · Merdiven', 'cati_merdiven.jpg', 'stairs'], ['Görsel 3 · Çatı', 'sahne_01.mp4', 'nightw']]);
+  lane('#fProd', [['Görsel 4 · Elbise', 'elbise_saten_siyah.png', 'dress'], ['Görsel 5 · Kolye', 'kolye_ince_zincir.png', 'neck']]);
+}
+
+/* ===================== Giydirme (fitting rig) ===================== */
+const SLOT_GROUPS = [
+  { g: 'Giyim', items: [
+    { c: 'S01', n: 'Üst giyim', ic: 'top' }, { c: 'S02', n: 'Alt giyim', ic: 'bottom' },
+    { c: 'S03', n: 'Elbise / tek parça', ic: 'dress', fill: { f: 'elbise_saten_siyah.png', t: 'dress', tag: 'ürün görseli' } },
+    { c: 'S04', n: 'Dış giyim', ic: 'coat' }] },
+  { g: 'Ayakkabı ve çanta', items: [
+    { c: 'S05', n: 'Ayakkabı', ic: 'shoe', fill: { f: 'ayakkabi_stiletto.png', t: 'shoe', tag: 'giyilmiş fotoğraf' } },
+    { c: 'S06', n: 'Çanta', ic: 'bag' }] },
+  { g: 'Aksesuar', items: [
+    { c: 'S07', n: 'Takı', sub: 'kolye, küpe, yüzük, bilezik', ic: 'jewel', fill: { f: 'kolye_ince_zincir.png', t: 'neck', tag: 'ürün görseli' } },
+    { c: 'S08', n: 'Saat', ic: 'watch' }, { c: 'S09', n: 'Gözlük', ic: 'glasses' }, { c: 'S10', n: 'Şapka / aksesuar', ic: 'hat' }] }
+];
+const SLOTS = {}; SLOT_GROUPS.forEach(g => g.items.forEach(s => { SLOTS[s.c] = s; s.orig = s.fill; }));
+function slotHTML(s) {
+  const f = s.fill;
+  return `<div class="slot${f ? ' full' : ''}" data-slot="${s.c}" role="button" tabindex="0" aria-label="${s.n}">
+    <div class="well">${f ? `<div data-t="${f.t}"></div>` : icon(s.ic, 'ic')}</div>
+    <div class="tx"><span class="code">${s.c}${f ? '' : ' · boş'}</span><span class="nm">${s.n}${s.sub ? `<small>${s.sub}</small>` : ''}</span>
+      ${f ? `<span class="st">${f.f}</span><span class="ttag${f.tag === 'giyilmiş fotoğraf' ? ' worn' : ''}">${f.tag}</span>` : `<span class="st">bırak veya tıkla</span>`}</div>
+    ${f ? `<button class="clr" data-clr="${s.c}" aria-label="Temizle">${icon('x')}</button>` : ''}
+  </div>`;
+}
+function renderMatrix() {
+  $('#matrix').innerHTML = SLOT_GROUPS.map(g => `
+    <div class="mgrp"><div class="mgrp-h"><span class="lbl">${g.g}</span><span class="sp"></span><span class="ct">${g.items.filter(s => s.fill).length}/${g.items.length}</span></div>
+    <div class="slots">${g.items.map(slotHTML).join('')}</div></div>`).join('');
+  paintAll($('#matrix'));
+  const n = Object.values(SLOTS).filter(s => s.fill).length;
+  $('#slotCount').textContent = n;
+  // reflect on the model monitor: callouts + garment parts
+  ['S03', 'S05', 'S07'].forEach(c => {
+    const on = !!SLOTS[c].fill;
+    $(`[data-co="${c}"]`)?.classList.toggle('off', !on);
+    const p = $(`#fitFigure [data-part="${c}"]`); if (p) p.style.visibility = on ? 'visible' : 'hidden';
+  });
+}
+function renderLocks() {
+  const on = $$('#keepChips .chip[aria-pressed="true"]').map(c => upTR(c.dataset.chip));
+  $('#locks').innerHTML = on.length ? on.map(x => `<span>${icon('lock')}${x}</span>`).join('') : '<span>KİLİT YOK</span>';
+}
+function fillSlotFromFile(fn) {
+  const map = { 'elbise_saten_siyah.png': 'S03', 'ayakkabi_stiletto.png': 'S05', 'kolye_ince_zincir.png': 'S07' };
+  if (fn === 'model_ayse.jpg') return toast('Model yuvası güncellendi · model_ayse.jpg');
+  const c = map[fn]; if (!c) return toast('Bu dosya bir parça yuvasına uymuyor');
+  SLOTS[c].fill = SLOTS[c].orig; renderMatrix(); toast(`${c} · ${SLOTS[c].n} yuvasına eklendi`);
+}
+
+/* ===================== Film Ajanı ===================== */
+const STYLE_DEFAULT = `photoreal, natural contre-jour light, physical cine lens, 180° shutter, pore-level skin,
+Hollywood acting, real physics, continuity, 24fps
+AUDIO: ambient SFX + dialogue, optional music`;
+const STAGES_F = [
+  { id: 'plan', n: 'Plan' }, { id: 'char', n: 'Karakter sayfası', sw: 'charsheet' }, { id: 'kf', n: 'Referans kareler', sw: 'keyframes' },
+  { id: 'sb', n: 'Storyboard onayı', sw: 'storyboard' }, { id: 'vid', n: 'Video çekimleri' }, { id: 'mix', n: 'Birleştirme / ses' }
+];
+const film = { st: { plan: 'done', char: 'done', kf: 'done', sb: 'run', vid: 'run', mix: 'wait' }, prog: { vid: .38 }, planned: 45, token: 0 };
+const SHOTS = [
+  { id: '1', st: 'Tamam', p: 1 }, { id: '2a', st: 'Video üretiliyor', p: .46 }, { id: '2b', st: 'Prompt hazırlanıyor', p: 0 }
+];
+const SCENES = [
+  { no: 1, ti: 'Çatı katı · gece', done: true, prompts: [{
+    id: '1', ch: 'AYŞE — late 20s, shoulder-length dark hair, black satin slip dress, thin silver chain necklace, black stilettos; phone in right hand.',
+    sc: 'Rooftop terrace above Istanbul at night. Railing runs left→right across mid-ground; Bosphorus bridge lights far background right. Ayşe 1 m from railing, back to camera, frame-right third.',
+    cuts: [['CUT 1', 'Wide · 24 mm · slow dolly-in from behind'], ['CUT 2', 'Medium · 50 mm · locked-off over-shoulder toward the city'], ['CUT 3', 'Close-up · 85 mm · gentle handheld drift on profile, wind in hair']],
+    cont: ['siyah saten elbise', 'kolye', 'saç rüzgârda', 'telefon sağ elde'] }] },
+  { no: 2, ti: 'Mesaj ve iniş', done: false, prompts: [{
+    id: '2a', ch: 'AYŞE — same wardrobe and necklace; hair wind-tossed (carried from 1); phone raised to ear.',
+    sc: 'Same railing, reverse angle: Ayşe faces camera, city in soft bokeh behind; phone screen under-lights her face.',
+    cuts: [['CUT 1', 'Medium close · 50 mm · static, she listens'], ['CUT 2', 'Insert · 100 mm macro · phone screen, voice-message waveform'], ['CUT 3', 'Close-up · 85 mm · slow push-in as message ends; dialogue: “…yarın gelme.”']],
+    cont: ['saç dağınık', 'telefon kulakta', 'gözler ıslak'] }, {
+    id: '2b', ch: 'AYŞE — same; phone left on the railing (state carried from 2a).',
+    sc: 'Stairwell door frame-left; Ayşe walks 4 m from railing to stairs and exits downward frame-left.',
+    cuts: [['CUT 1', 'Wide · 35 mm · tracking left with her walk'], ['CUT 2', 'Insert · 50 mm · phone resting on railing, screen dims'], ['CUT 3', 'High angle · 24 mm · stairwell, she descends out of frame']],
+    cont: ['telefon korkulukta', 'kolye', 'stiletto sesi'] }] }
+];
+const SB = [
+  { s: '1 · C1', d: '5 sn', t: 'nightw', cap: 'Geniş plan — çatı, Boğaz ışıkları', sub: '24 mm · dolly-in', ok: true },
+  { s: '1 · C3', d: '5 sn', t: 'night', v: 'close', cap: 'Yakın plan — Ayşe, rüzgâr', sub: '85 mm · el kamerası', ok: true },
+  { s: '2a · C2', d: '5 sn', t: 'portrait', cap: 'Insert — telefon, sesli mesaj', sub: '100 mm makro', ok: false },
+  { s: '2b · C3', d: '5 sn', t: 'stairs', cap: 'Yüksek açı — merdivenden iniş', sub: '24 mm · sabit', ok: false }
+];
+const ST_CLS = { 'Tamam': 'done', 'Video üretiliyor': 'go', 'Kare üretiliyor': 'go', 'Prompt hazırlanıyor': '', 'Bekliyor': '' };
+const stLed = st => st === 'Tamam' ? '<span class="led plat"></span>' : (st === 'Bekliyor' ? '<span class="led"></span>' : `<span class="led on pulse"></span>`);
+function renderPlanDir() {
+  $('#planDir').innerHTML = SCENES.map(sc => `
+    <div class="scn">
+      <div class="scn-h"><span class="no">SAHNE ${sc.no}</span><span class="ti">${sc.ti}</span><span class="badge m">${sc.prompts.length} × 15 sn</span><span class="sp"></span>
+        <button class="ck" role="checkbox" aria-checked="${sc.done}" data-scn="${sc.no}"><span class="bx">${icon('check')}</span>Tamamlandı</button></div>
+      ${sc.prompts.map(p => { const s = SHOTS.find(x => x.id === p.id); return `
+      <div class="shot" data-shot="${p.id}">
+        <div class="shot-h"><span class="pid">${p.id}</span><span class="lbl">15 sn prompt</span><span class="sp"></span>
+          <span class="sst ${ST_CLS[s.st] || ''}" data-sst>${stLed(s.st)}<span>${s.st}</span></span>
+          <button class="ib sm tip" data-tip="Promptu kopyala" data-copy="${p.id}" aria-label="Kopyala">${icon('copy')}</button></div>
+        <div class="mini"><b style="--w:${(s.p * 100).toFixed(0)}%"></b></div>
+        <dl class="shot-b" style="margin:0">
+          <dt>Characters</dt><dd>${p.ch}</dd>
+          <dt>Scene</dt><dd>${p.sc}</dd>
+          <dt>Cuts</dt><dd>${p.cuts.map(c => `<div class="cut"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('')}</dd>
+        </dl>
+        <div class="cont"><span class="lbl dim">Süreklilik</span>${p.cont.map(c => `<span class="c">${c}</span>`).join('')}</div>
+      </div>`; }).join('')}
+    </div>`).join('');
+}
+function renderPlanDef() {
+  const tot = Math.min(60, +$('#filmDur').value), n = tot <= 20 ? 2 : tot <= 40 ? 4 : 6;
+  const segs = [['Gece, Boğaz üzerinde geniş açı; şehir ışıkları', 'Tamam'], ['Ayşe çatı katına çıkıyor, rüzgâr saçlarında', 'Video üretiliyor'], ['Yakın plan: telefonda eski bir sesli mesaj', 'Prompt hazırlanıyor'], ['Kamera geri çekiliyor; piyano yükseliyor, kararma', 'Bekliyor'], ['Merdivenden iniş, kapı kapanıyor', 'Bekliyor'], ['Sokak lambası altında son kare', 'Bekliyor']].slice(0, n);
+  const each = tot / n; let t0 = 0;
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  $('#planDef').innerHTML = `<div style="padding:14px 0 0"><div class="tlbar">${segs.map(s => `<i class="${s[1] === 'Tamam' ? 'd' : s[1] === 'Video üretiliyor' ? 'g' : ''}" style="flex:1"></i>`).join('')}</div></div>
+    <div class="segrows">${segs.map((s, i) => { const a = t0; t0 += each; return `<div class="sr"><span class="i">${String(i + 1).padStart(2, '0')}</span><span class="t">${fmt(a)}–${fmt(t0)}</span><span class="d">${s[0]}</span><span class="sst ${ST_CLS[s[1]] || ''}">${stLed(s[1])}${s[1]}</span></div>`; }).join('')}</div>`;
+}
+function renderSB() {
+  const sbOn = swOn('storyboard');
+  const tile = $('#sbTile'); tile.classList.toggle('sbon', sbOn); tile.classList.toggle('sbmode', !sbOn);
+  $('#sbTitle').textContent = sbOn ? 'Storyboard' : 'Çekim şeridi';
+  const nOk = SB.filter(f => f.ok).length;
+  $('#sbBadge').textContent = sbOn ? (nOk === SB.length ? 'onaylandı' : 'onay bekliyor') : (swOn('keyframes') ? 'anahtar kareler' : 'videolardan');
+  $('#sbBadge').className = 'badge' + (sbOn && nOk < SB.length ? ' mint' : '');
+  $('#sbCount').textContent = sbOn ? `${nOk} / ${SB.length} onaylandı` : '4 kare · 20 sn';
+  $('#sbAll').hidden = !sbOn;
+  $('#sbstrip').innerHTML = SB.map((f, i) => `
+    <div class="sbf${sbOn && f.ok ? ' appr' : ''}" data-sb="${i}">
+      <div class="fr"><div data-t="${f.t}" ${f.v ? `data-v="${f.v}"` : ''}></div><span class="shot">${f.s}</span><span class="du">${f.d}</span><span class="ok">${icon('check')}</span>
+        ${!sbOn && i === 3 ? '<span class="osd bl" style="font-size:9.5px"><span class="dim">bekliyor</span></span>' : ''}</div>
+      <div class="cap">${f.cap}<small>${f.sub}</small></div>
+      <div class="acts"><button class="btn sm" data-appr="${i}" aria-pressed="${f.ok}">${icon('check')}${f.ok ? 'Onaylandı' : 'Onayla'}</button><button class="btn sm ghost tip" data-tip="Bu kareyi yeniden üret" data-regen="${i}" aria-label="Bu kareyi yeniden üret" style="flex:0 0 30px;padding:0">${icon('reuse')}</button></div>
+    </div>`).join('');
+  if (!sbOn) $$('.sbf')[3].style.opacity = .45;
+  paintAll($('#sbstrip'));
+}
+function stageStatus(s) {
+  if (s.sw && !swOn(s.sw)) return 'skip';
+  return film.st[s.id];
+}
+function renderPipe() {
+  const planner = segVal('planner') || 'Gemini', res = segVal('fres2') || '720P';
+  const kf = swOn('keyframes'), sbOn = swOn('storyboard'), nOk = SB.filter(f => f.ok).length;
+  const meta = {
+    plan: `${planner} · ${segVal('tpl') === 'dir' ? '2 sahne · 3 prompt' : 'bölümlere ayır'}`,
+    char: 'P-H3-Image · 1 karakter',
+    kf: 'P-H3-Image · 4 anahtar kare',
+    sb: `${nOk} / ${SB.length} kare onaylı`,
+    vid: `${kf ? segVal('useas') : 'Ref2VA'} · ${res} · 3 çekim`,
+    mix: `${segVal('trans')} · müzik: ${(segVal('music') || 'Yok').toLocaleLowerCase('tr-TR')}${swOn('level') ? ' · −14 LUFS' : ''}`
+  };
+  // derive gating: storyboard waiting blocks video
+  const st = { ...film.st };
+  if (sbOn && film.st.vid !== 'done' && nOk < SB.length) { st.sb = 'run'; if (st.vid === 'run') st.vid = 'gate'; }
+  else if (sbOn) st.sb = 'done';
+  const label = { done: 'Tamam', run: 'Çalışıyor', wait: 'Bekliyor', skip: 'Atlandı', gate: 'Onay bekleniyor' };
+  $('#pipe').innerHTML = STAGES_F.map((s, i) => {
+    let k = s.sw && !swOn(s.sw) ? 'skip' : st[s.id];
+    let txt = label[k];
+    if (s.id === 'sb' && k === 'run') txt = 'Onay bekliyor';
+    if (s.id === 'vid' && k === 'run') txt = `Çalışıyor · ${Math.min(3, 1 + Math.floor((film.prog.vid || 0) * 3))}/3`;
+    const w = k === 'done' ? 100 : k === 'run' ? (s.id === 'vid' ? (film.prog.vid || 0) * 100 : s.id === 'sb' ? nOk / SB.length * 100 : (film.prog[s.id] || .5) * 100) : 0;
+    const led = k === 'done' ? '<span class="led plat"></span>' : k === 'run' ? '<span class="led on pulse"></span>' : '<span class="led"></span>';
+    return `<div class="stg ${k === 'gate' ? 'wait' : k}" data-stage="${s.id}">
+      <div class="node"><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="wire"><b style="--w:${w.toFixed(0)}%"></b></span></div>
+      <div class="nm">${s.n}</div><div class="ss">${led}${txt}</div><div class="mt">${k === 'skip' ? 'kapalı · atlanıyor' : meta[s.id]}</div></div>`;
+  }).join('');
+  const skipped = STAGES_F.filter(s => s.sw && !swOn(s.sw)).length;
+  $('#pipeNote').textContent = skipped ? `${skipped} adım kapalı · atlanıyor` : 'Tüm adımlar açık';
+}
+function syncFilmSwitches() {
+  const kf = swOn('keyframes');
+  const sb = $('[data-sw="storyboard"]');
+  sb.setAttribute('aria-disabled', !kf);
+  if (!kf && swOn('storyboard')) sb.setAttribute('aria-checked', 'false');
+  $('#sbHint').textContent = kf ? 'Video üretmeden önce kareleri onayına sunar' : 'Önce referans kareleri açılmalı';
+  $('#useAs').style.opacity = kf ? 1 : .4;
+  $$('[data-seg="useas"] > button').forEach(b => b.disabled = !kf);
+  renderPipe(); renderSB(); syncSampleShots();
+}
+// keep the static sample consistent with the storyboard gate (only before the user starts a run)
+function syncSampleShots() {
+  if (film.token) return;
+  const gated = swOn('storyboard') && SB.some(f => !f.ok);
+  setShot('2a', gated ? 'Bekliyor' : 'Video üretiliyor', gated ? 0 : .46);
+}
+function setShot(id, st, p) {
+  const s = SHOTS.find(x => x.id === id); s.st = st; if (p != null) s.p = p;
+  const el = $(`[data-shot="${id}"]`); if (!el) return;
+  const sst = $('[data-sst]', el); sst.className = 'sst ' + (ST_CLS[st] || ''); sst.innerHTML = `${stLed(st)}<span>${st}</span>`;
+  $('.mini b', el).style.setProperty('--w', (s.p * 100).toFixed(0) + '%');
+}
+function updateDur() {
+  const r = $('#filmDur'), def = segVal('tpl') === 'def';
+  r.max = def ? 60 : 180; if (+r.value > +r.max) r.value = r.max;
+  $('#durMax').textContent = r.max;
+  $('[data-out="fdurTotal"]').textContent = r.value;
+  paintFader(r);
+  $('#durNote').textContent = def ? `Varsayılan şablonda en fazla 60 sn · ≈ ${+r.value <= 20 ? 2 : +r.value <= 40 ? 4 : 6} bölüm` : `≈ ${Math.ceil(r.value / 15)} çekim × 15 sn`;
+  $('#planStale').classList.toggle('show', !def && +r.value !== film.planned);
+  if (def) renderPlanDef();
+}
+async function makePlan() {
+  const tok = ++film.token;
+  film.st = { plan: 'run', char: 'wait', kf: 'wait', sb: 'wait', vid: 'wait', mix: 'wait' }; film.prog = { plan: 0, vid: 0 };
+  SHOTS.forEach(s => setShot(s.id, 'Prompt hazırlanıyor', 0));
+  for (let p = 0; p <= 1; p += .1) { if (tok !== film.token) return; film.prog.plan = p; renderPipe(); await sleep(110); }
+  film.st.plan = 'done'; film.planned = +$('#filmDur').value;
+  SHOTS.forEach(s => setShot(s.id, 'Bekliyor', 0));
+  $('#planMeta').textContent = segVal('tpl') === 'dir' ? `2 sahne · 3 prompt · ${film.planned} sn hedef` : `${film.planned} sn · bölümler`;
+  updateDur(); renderPipe(); toast('Plan hazır · ' + (segVal('planner') || 'Gemini'));
+}
+async function runProduction() {
+  const tok = ++film.token, alive = () => tok === film.token;
+  const step = async (id, ms) => { film.st[id] = 'run'; film.prog[id] = 0; for (let t = 0; t <= ms; t += 100) { if (!alive()) return false; film.prog[id] = t / ms; renderPipe(); await sleep(100); } film.st[id] = 'done'; renderPipe(); return true; };
+  film.st = { plan: 'done', char: 'wait', kf: 'wait', sb: 'wait', vid: 'wait', mix: 'wait' }; film.prog = { vid: 0 };
+  SHOTS.forEach(s => setShot(s.id, 'Bekliyor', 0)); renderPipe();
+  toast('Üretim başladı'); $('#center').scrollTo({ top: 0 });
+  if (swOn('charsheet') && !(await step('char', 1200))) return;
+  if (swOn('keyframes')) {
+    film.st.kf = 'run';
+    for (const s of SHOTS) { if (!alive()) return; setShot(s.id, 'Kare üretiliyor', 0); film.prog.kf = SHOTS.indexOf(s) / 3; renderPipe(); await sleep(700); setShot(s.id, 'Bekliyor', 0); }
+    film.st.kf = 'done'; SB.forEach(f => f.ok = false); renderSB(); renderPipe();
+  }
+  if (swOn('storyboard')) {
+    toast('Storyboard onayı bekleniyor · kareleri onayla');
+    film.st.vid = 'run'; film.prog.vid = 0; renderPipe();
+    while (SB.some(f => !f.ok)) { if (!alive()) return; await sleep(200); }
+    renderPipe();
+  }
+  film.st.vid = 'run';
+  for (let i = 0; i < SHOTS.length; i++) {
+    const s = SHOTS[i];
+    for (let p = 0; p <= 1.001; p += .05) { if (!alive()) return; setShot(s.id, 'Video üretiliyor', p); film.prog.vid = (i + p) / 3; renderPipe(); await sleep(110); }
+    setShot(s.id, 'Tamam', 1);
+  }
+  film.st.vid = 'done'; renderPipe();
+  if (!(await step('mix', 1600))) return;
+  $$('[data-scn]').forEach(c => c.setAttribute('aria-checked', 'true'));
+  toast("Film hazır · 0:45 · Drive'ım/H3Studio/film_gece.mp4");
+  addJob({ task: 'Ref2VA', kind: 'vid', st: 'done', prompt: 'Film Ajanı · Gece İstanbul — 2 sahne, 3 çekim, birleştirildi', seed: 'çoklu', size: '1280×720', dur: '0:45', t: 'night' }, true);
+}
+
+/* ===================== Projects ===================== */
+const PROJ = [
+  { ty: 'Dizi', ic: 'stack', nm: "Boğaz'da Gece", mt: '6 bölüm · 2 gün önce', t: 'night' },
+  { ty: 'Radyo tiyatrosu', ic: 'mic', nm: 'Kayıp Frekans', mt: '4 bölüm · 18:42 · dün', t: 'audio' },
+  { ty: 'Görsel roman', ic: 'book', nm: 'Kırmızı Şemsiye', mt: '32 sayfa · 1 hafta önce', t: 'panels' },
+  { ty: 'Dizi', ic: 'stack', nm: 'Çatı Katı', mt: '2 bölüm · taslak', t: 'fit' },
+  { ty: 'Görsel roman', ic: 'book', nm: 'Podyum', mt: '12 sayfa · 3 hafta önce', t: 'runway' }
+];
+function renderProj() {
+  $('#pgrid').innerHTML = PROJ.map(p => `<button class="pc"><div data-t="${p.t}"></div><span class="ty">${icon(p.ic)}${p.ty}</span><span class="nm">${p.nm}</span><span class="mt">${p.mt}</span></button>`).join('')
+    + `<button class="pc new" id="newProj2">${icon('plus', 'ic l')}<span style="font:500 13px var(--sans)">Yeni proje</span><span class="mt">Dizi · Radyo tiyatrosu · Görsel roman</span></button>`;
+  paintAll($('#pgrid'));
+}
+
+/* ===================== Render queue ===================== */
+const STG = ['Sırada', 'Hazırlanıyor', 'Düşük çözünürlük', 'Yüksek çözünürlük', 'Çözülüyor / kaydediliyor', 'Birleştiriliyor (uzatma)'];
+const STG_S = ['SIRA', 'HAZIRLIK', 'DÜŞÜK', 'YÜKSEK', 'KAYIT', 'BİRLEŞ'];
+let JOBS = [], jid = 0;
+function fmtEta(s) { s = Math.max(5, Math.round(s / 5) * 5); const m = Math.floor(s / 60), r = s % 60; return m ? `${m} dk ${r ? r + ' sn' : ''}`.trim() : `${r} sn`; }
+function jobHTML(j) {
+  const N = j.ext ? 6 : 5;
+  const port = j.t === 'fit' || j.t === 'portrait';
+  const meta = [`seed ${j.seed}`, j.size, j.dur].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+  const stLabel = j.st === 'done' ? '<span class="led plat"></span>Tamam' : j.st === 'run' ? '<span class="led on pulse"></span>Çalışıyor' : '<span class="led"></span>Sırada';
+  const acts = j.st === 'done' ? `<div class="jact">
+      <button class="ib tip" data-tip="İndir" data-act="dl">${icon('download')}</button>
+      <button class="ib tip" data-tip="Kütüphaneye ekle" data-act="lib">${icon('libadd')}</button>
+      <button class="ib tip" data-tip="Promptu yeniden kullan" data-act="reuse">${icon('reuse')}</button>
+      ${j.kind === 'img' ? `<button class="ib tip" data-tip="Videoya çevir" data-act="tovid">${icon('tovideo')}</button>` : `<button class="ib tip" data-tip="Uzat" data-act="ext">${icon('extend')}</button>`}
+      <span style="flex:1"></span><button class="ib tip" data-tip="Sil" data-act="del">${icon('trash')}</button></div>` : '';
+  const stages = j.st !== 'done' ? `<div class="stages">
+      <div class="sl"><span><span class="n" data-sn></span><span data-stx></span></span><span class="mono" data-pct></span></div>
+      <div class="segs">${Array.from({ length: N }, () => '<i><b></b></i>').join('')}</div>
+      <div class="segl">${STG_S.slice(0, N).map(s => `<span>${s}</span>`).join('')}</div>
+      <div class="eta"><span data-eta></span><span class="mono">${j.kind === 'img' ? 'P-H3-Image' : 'H3 · 12 adım'}</span></div></div>` : '';
+  return `<div class="job${j.st === 'run' ? ' run' : ''}" data-job="${j.id}">
+    <div class="jr"><div data-t="${j.t}" class="${port ? 'port' : ''}">${j.dur ? `<span class="dur" style="font-size:9px">${j.dur}</span>` : ''}</div>
+      <div style="min-width:0"><div class="jh"><span class="tag">${j.task}</span><span class="sp"></span><span class="st" data-jst>${stLabel}</span></div>
+        <div class="pr">${esc(j.prompt)}</div><div class="jm">${meta}</div></div></div>
+    ${stages}${acts}</div>`;
+}
+function paintJob(j) {
+  const el = $(`[data-job="${j.id}"]`); if (!el || j.st === 'done') return;
+  const N = j.ext ? 6 : 5, p = j.p, idx = j.st === 'queue' ? 0 : Math.min(N - 1, Math.floor(p * N));
+  $$('.segs i', el).forEach((s, i) => {
+    const w = j.st === 'queue' ? 0 : i < idx ? 100 : i === idx ? (p * N - idx) * 100 : 0;
+    s.classList.toggle('cur', i === idx && j.st === 'run'); $('b', s).style.setProperty('--w', w.toFixed(1) + '%');
+  });
+  $$('.segl span', el).forEach((s, i) => s.classList.toggle('on', i <= idx && j.st === 'run'));
+  $('[data-sn]', el).textContent = `${idx + 1}/${N}`;
+  $('[data-stx]', el).textContent = j.st === 'queue' ? 'Sırada' : STG[idx];
+  $('[data-pct]', el).textContent = j.st === 'queue' ? '—' : `${Math.floor(p * 100)}%`;
+  $('[data-eta]', el).innerHTML = j.st === 'queue' ? 'başlamayı bekliyor' : `kalan <b>~${fmtEta((1 - p) * j.etaBase)}</b>`;
+}
+function renderQueue() {
+  $('#qlist').innerHTML = JOBS.map(jobHTML).join('');
+  paintAll($('#qlist')); JOBS.forEach(paintJob); updateCounts();
+}
+function updateCounts() {
+  const r = JOBS.filter(j => j.st === 'run').length, w = JOBS.filter(j => j.st === 'queue').length, d = JOBS.filter(j => j.st === 'done').length;
+  $('#qRun').textContent = r; $('#qWait').textContent = w; $('#qDone').textContent = d;
+  $('#sbQ').textContent = `${r} çalışıyor · ${w} sırada`;
+}
+function addJob(j, top = true) {
+  j.id = ++jid; j.p = j.p || 0; j.sim = j.sim || 14; j.etaBase = j.etaBase || (j.kind === 'img' ? 55 : 150);
+  if (j.st !== 'done') j.st = JOBS.some(x => x.st === 'run') ? 'queue' : 'run';
+  top ? JOBS.unshift(j) : JOBS.push(j);
+  renderQueue();
+  const el = $(`[data-job="${j.id}"]`); el && el.classList.add('enter');
+  $('#qlist').scrollTop = 0;
+}
+let last = performance.now();
+function tickJobs(now) {
+  const dt = (now - last) / 1000; last = now;
+  const run = JOBS.find(j => j.st === 'run');
+  if (run) {
+    run.p = Math.min(1, run.p + dt / run.sim);
+    if (run.p >= 1) {
+      run.st = 'done';
+      const next = [...JOBS].reverse().find(j => j.st === 'queue'); if (next) next.st = 'run';
+      renderQueue(); toast(`${run.task} tamamlandı · Drive'a kaydedildi`);
+    } else paintJob(run);
+  } else {
+    const next = [...JOBS].reverse().find(j => j.st === 'queue'); if (next) { next.st = 'run'; renderQueue(); }
+  }
+  requestAnimationFrame(tickJobs);
+}
+const CREATE = {
+  gorsel: () => ({ task: segVal('gmode') === 'edit' ? 'Düzenle' : 'T2I', kind: 'img', prompt: $('[data-view="gorsel"] .pe textarea').value, seed: $('[data-view="gorsel"] [data-seed]').value || 'rastgele', size: $('[data-arro="gorsel"]').textContent.replace(/ /g, ''), t: 'fit' }),
+  video: () => ({ task: vTask(), kind: 'vid', ext: segVal('vmode') === 'ref' && extendIdx >= 0, prompt: $('[data-view="video"] .pe textarea').value, seed: $('[data-view="video"] [data-seed]').value || 'rastgele', size: $('[data-arro="video"]').textContent.replace(/ /g, ''), dur: `0:${String($('[data-knob="vdur"]').dataset.val).padStart(2, '0')}`, t: 'night' }),
+  giydirme: () => { const vid = segVal('fitout') === 'vid'; const parts = Object.values(SLOTS).filter(s => s.fill).map(s => s.fill.f.replace(/\.(png|jpg)$/, ''));
+    return { task: 'Giydirme', kind: vid ? 'vid' : 'img', prompt: `model_ayse + ${parts.join(' + ') || 'parça yok'} · ${segVal('fit')} uyum${vid ? ' · ' + segVal('fmove') : ''}`, seed: 'rastgele', size: vid ? '720×960' : '1536×2048', dur: vid ? `0:${String($('[data-knob="fdur"]').dataset.val).padStart(2, '0')}` : null, t: 'fit' }; }
+};
+
+/* ===================== Settings dialog ===================== */
+let dlgOpen = false;
+function openDlg() { dlgOpen = true; $('#dlgBack').classList.add('on'); $('#dlgBack').setAttribute('aria-hidden', 'false'); history.replaceState(null, '', '#ayarlar'); }
+function closeDlg(upd = true) { dlgOpen = false; $('#dlgBack').classList.remove('on'); $('#dlgBack').setAttribute('aria-hidden', 'true'); if (upd) history.replaceState(null, '', '#' + curTab); }
+const LORAS = {
+  drama: [['pika_h3_flex_ref2va', 'pika_h3_flex_ref2va.safetensors', 1], ['Stil LoRA', 'MysticXXX_MMH3-V2.safetensors', .6], ['Hız', 'turbo_v4.safetensors', 1]],
+  action: [['H3_Combat_V2', 'H3_Combat_V2.safetensors', .8], ['Motion_Repair', 'Motion_Repair.safetensors', .5], ['H3_SPEED_slider', 'H3_SPEED_slider.safetensors', .3]]
+};
+function renderLoras() {
+  for (const k in LORAS) $(`[data-loras="${k}"]`).innerHTML = LORAS[k].map(([n, f, v], i) => `
+    <div class="lora"><div class="nm"><b>${n}</b><span>${f}</span></div>
+      <input type="range" class="fd" min="0" max="1.5" step="0.05" value="${v}" data-fd="lr-${k}${i}" data-dec="2" aria-label="${n} gücü">
+      <span class="ro"><span data-out="lr-${k}${i}">${fmtNum(v, 2)}</span></span></div>`).join('');
+}
+
+/* ===================== Video monitor transport ===================== */
+let playing = false, playT = 4.25;
+function tc(sec) { const f = Math.floor((sec % 1) * 24), s = Math.floor(sec); return `00:00:${String(s).padStart(2, '0')}:${String(f).padStart(2, '0')}`; }
+function paintTransport() {
+  const D = +$('[data-knob="vdur"]').dataset.val; playT = Math.min(playT, D);
+  $('#vTC').textContent = tc(playT);
+  $('#vTC2').innerHTML = `00:${String(Math.floor(playT)).padStart(2, '0')}<span> / 00:${String(D).padStart(2, '0')}</span>`;
+  $('#vScrub').style.setProperty('--pp', (playT / D * 100).toFixed(2) + '%');
+}
+let lastP = 0;
+function playLoop(now) {
+  if (!playing) return;
+  const dt = lastP ? (now - lastP) / 1000 : 0; lastP = now;
+  const D = +$('[data-knob="vdur"]').dataset.val; playT += dt; if (playT >= D) playT = 0;
+  paintTransport();
+  $('#mL').style.setProperty('--h', (30 + Math.random() * 45) + '%'); $('#mR').style.setProperty('--h', (26 + Math.random() * 45) + '%');
+  requestAnimationFrame(playLoop);
+}
+
+/* ===================== Wire-up ===================== */
+document.addEventListener('DOMContentLoaded', init);
+function init() {
+  paintAll();
+  renderLib();
+  $$('[data-fill="aspect"]').forEach(fillAspect);
+  $$('[data-improve]').forEach(buildImprove);
+  $$('.dd[data-options]').forEach(initDD);
+  renderG(); renderV(); renderFilmRefs(); renderMatrix(); renderLocks(); renderProj(); renderLoras();
+  $('#styleTxt').value = STYLE_DEFAULT;
+  renderPlanDir(); renderPlanDef();
+  $$('[data-pe]').forEach(pe => { paintPE(pe); $('textarea', pe).addEventListener('input', () => { paintPE(pe); const host = pe.parentElement.querySelector('[data-improve]'); if (host && host.dataset.done) $('[data-stale]', host).classList.add('show'); }); $('textarea', pe).addEventListener('scroll', () => $('.pe-bd', pe).scrollTop = $('textarea', pe).scrollTop); });
+  $$('.fd').forEach(r => { paintFader(r); r.addEventListener('input', () => paintFader(r)); });
+  $$('.knob').forEach(initKnob);
+
+  /* segment handlers */
+  onSeg.libfilter = v => { libFilter = v; applyLibFilter(); };
+  onSeg['ar-gorsel'] = () => updateMonitor('gorsel');
+  onSeg['ar-video'] = () => updateMonitor('video');
+  onSeg.gsize = () => updateMonitor('gorsel');
+  onSeg.vres = () => updateMonitor('video');
+  onSeg.gmode = v => { $('#gTray').hidden = v !== 'edit'; $('#gNoTray').hidden = v === 'edit'; updateSums(); };
+  onSeg.vmode = v => { $('#vRef').hidden = v !== 'ref'; $('#vFL').hidden = v !== 'fl'; $('#vT2V').hidden = v !== 't2v'; updateSums(); };
+  onSeg.flpick = v => {
+    const first = $('#fsFirst'), lastS = $('#fsLast');
+    first.classList.toggle('off', v === 'last');
+    lastS.classList.toggle('off', v === 'first');
+    updateSums();
+  };
+  onSeg.aq = v => $('#aqHint').innerHTML = v === 'hi' ? '<span class="mono">+ses adımı · 48 kHz · AAC 320 kbps</span>' : '<span class="mono">44,1 kHz · AAC 192 kbps</span>';
+  onSeg.fitout = v => {
+    const vid = v === 'vid';
+    $('#vband').classList.toggle('on', vid);
+    $('#outHint').textContent = vid ? 'video · ilk kare prova sonucu' : 'tek kare';
+    $('#surfMode').textContent = vid ? 'Video çıktı' : 'Görsel çıktı';
+    $('#fitTC').textContent = vid ? `00:00:00:00` : 'KARE 0001';
+    $('#fitRes').textContent = vid ? `${segVal('fres')} · ${$('[data-knob="fdur"]').dataset.val} sn` : '1536 × 2048';
+  };
+  onSeg.prov = v => $$('[data-pp]').forEach(p => p.hidden = p.dataset.pp !== v);
+  onSeg.tpl = v => {
+    const def = v === 'def';
+    $$('[data-only="dir"]').forEach(e => e.hidden = def);
+    $('#planDir').hidden = def; $('#planDef').hidden = !def;
+    $('#planKind').textContent = def ? 'Varsayılan' : "Yönetmen shotlist'i";
+    $('#tplHint').textContent = def ? '≤60 sn · bölüm → üret → birleştir' : 'shotlist · sahne → 15 sn prompt → CUT';
+    $('#planMeta').textContent = def ? 'bölümler · otomatik birleştirme' : `2 sahne · 3 prompt · ${film.planned} sn`;
+    updateDur(); renderPipe();
+  };
+  ['planner', 'fres2', 'useas', 'trans', 'music'].forEach(n => onSeg[n] = () => renderPipe());
+  onSw.fast = on => $('#stepsRo').innerHTML = on ? '<span>8</span><small>adım</small>' : '<span>12</span><small>adım</small>';
+  onSw.keyframes = () => syncFilmSwitches();
+  onSw.storyboard = () => { renderPipe(); renderSB(); syncSampleShots(); };
+  onSw.charsheet = () => renderPipe();
+  onSw.level = () => renderPipe();
+  onKnob.vdur = () => { updateSums(); if ($('#vTC')) paintTransport(); };
+  onKnob.fdur = v => { if (segVal('fitout') === 'vid') $('#fitRes').textContent = `${segVal('fres')} · ${v} sn`; };
+  onSeg.fres = v => { if (segVal('fitout') === 'vid') $('#fitRes').textContent = `${v} · ${$('[data-knob="fdur"]').dataset.val} sn`; };
+
+  updateMonitor('gorsel'); updateMonitor('video'); paintTransport();
+  syncFilmSwitches(); updateDur();
+
+  /* initial queue: newest first */
+  [
+    { task: 'FL2VA', kind: 'vid', st: 'done', prompt: 'İlk kare podyum başı, son kare dönüş pozu; kumaş hareketi belirgin, sabit kamera.', seed: '55102937', size: '1280×720', dur: '0:08', t: 'runway' },
+    { task: 'T2I', kind: 'img', st: 'done', prompt: 'Boş bir stüdyo, sert kontra ışık, hafif duman, beton zemin, geniş açı.', seed: '90211873', size: '2048×1152', t: 'studio' },
+    { task: 'Düzenle', kind: 'img', st: 'done', prompt: "@Görsel1'deki modeli @Görsel2'deki siyah saten elbiseyle giydir; stüdyo fonu.", seed: '20733519', size: '1152×2048', t: 'portrait' },
+    { task: 'Giydirme', kind: 'img', st: 'done', prompt: 'model_ayse + elbise_saten_siyah + kolye_ince_zincir + ayakkabi_stiletto · Normal uyum', seed: '482913007', size: '1536×2048', t: 'fit' },
+    { task: 'Ref2VA', kind: 'vid', st: 'run', p: .62, sim: 60, etaBase: 263, ext: false, prompt: "@Görsel1 gece İstanbul'da bir çatı katında, rüzgârda saçları uçuşuyor; kamera yavaşça etrafında dönüyor.", seed: '731440218', size: '1280×720', dur: '0:10', t: 'night' },
+    { task: 'T2VA', kind: 'vid', st: 'queue', prompt: 'Yağmurlu bir Kadıköy iskelesi, vapur yaklaşırken martılar; düşük açı, uzun plan.', seed: 'rastgele', size: '1280×720', dur: '0:10', t: 'nightw' }
+  ].forEach(j => { j.id = ++jid; j.p = j.p || 0; j.sim = j.sim || 14; j.etaBase = j.etaBase || 150; JOBS.unshift(j); });
+  renderQueue();
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(tickJobs); });
+
+  /* routing */
+  setTab('gorsel', false);
+  applyHash();
+  window.addEventListener('hashchange', applyHash);
+}
+
+/* global click delegation */
+document.addEventListener('click', e => {
+  const t = e.target;
+  const tab = t.closest('.tab'); if (tab) return setTab(tab.dataset.tab);
+  const segB = t.closest('[data-seg] > [data-v]');
+  if (segB && !segB.disabled) { pressSeg(segB.parentElement.dataset.seg, segB.dataset.v); }
+  const sw = t.closest('.sw');
+  if (sw) { if (sw.getAttribute('aria-disabled') === 'true') { toast('Önce "Önce referans kareleri üret" açılmalı'); return; } const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', on); onSw[sw.dataset.sw] && onSw[sw.dataset.sw](on, sw); return; }
+  const chip = t.closest('.chip'); if (chip) { chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') !== 'true'); renderLocks(); return; }
+  // dropdowns
+  const ddb = t.closest('.dd-btn'); const li = t.closest('.dd-list li');
+  if (li) { const dd = li.closest('.dd'); $$('li', dd).forEach(x => x.setAttribute('aria-selected', x === li)); $('.v', dd).textContent = li.textContent; dd.classList.remove('open'); return; }
+  $$('.dd.open').forEach(d => { if (!ddb || d !== ddb.parentElement) d.classList.remove('open'); });
+  if (ddb) { ddb.parentElement.classList.toggle('open'); return; }
+  // improve
+  const ib = t.closest('[data-imp]'); if (ib) return runImprove(ib);
+  const ih = t.closest('.ibox-h'); if (ih) return ih.parentElement.classList.toggle('open');
+  // create
+  const cr = t.closest('[data-create]'); if (cr) { addJob(CREATE[cr.dataset.create]()); toast('Kuyruğa eklendi'); return; }
+  // guides
+  const gd = t.closest('[data-guides]'); if (gd) { const tile = gd.closest('.tile'); $$('.guides', tile).forEach(g => g.classList.toggle('off')); return; }
+  const dice = t.closest('[data-dice]'); if (dice) { dice.previousElementSibling.value = String(Math.floor(1e8 + Math.random() * 9e8)); return; }
+  // library
+  const rf = t.closest('[data-ref]'); if (rf) return addRef(LIB[+rf.dataset.ref]);
+  const fo = t.closest('[data-folder]'); if (fo) { libFolder = fo.dataset.folder; applyLibFilter(); return; }
+  if (t.closest('[data-root]')) { libFolder = null; applyLibFilter(); return; }
+  if (t.closest('#newFolder')) return toast('Yeni klasör oluşturuldu · "Adsız klasör"');
+  if (t.closest('#uploadBtn') || t.closest('#drop')) return toast('Dosya seçici açılır · görsel, video, ses');
+  // video tray extend toggle
+  const ex = t.closest('[data-ext]'); if (ex) { extendIdx = extendIdx === +ex.dataset.ext ? -1 : +ex.dataset.ext; renderV(); toast(extendIdx >= 0 ? 'Bu video uzatılacak · ilk 0,9 sn ek yeri' : 'Uzatma kapatıldı'); return; }
+  // giydirme slots
+  const clr = t.closest('[data-clr]'); if (clr) { SLOTS[clr.dataset.clr].fill = null; renderMatrix(); return; }
+  const sl = t.closest('[data-slot]');
+  if (sl && !sl.classList.contains('full')) { const s = SLOTS[sl.dataset.slot]; s.fill = s.orig || { f: upTR(s.c).toLowerCase() + '_urun.png', t: 'dark', tag: 'ürün görseli' }; renderMatrix(); toast(`${s.c} · ${s.n} dolduruldu`); return; }
+  // film
+  const ck = t.closest('.ck'); if (ck) { ck.setAttribute('aria-checked', ck.getAttribute('aria-checked') !== 'true'); return; }
+  const cp = t.closest('[data-copy]'); if (cp) { const txt = $(`[data-shot="${cp.dataset.copy}"] .shot-b`).innerText; navigator.clipboard?.writeText($('#styleTxt').value + '\n\n' + txt).catch(() => {}); toast(`Prompt ${cp.dataset.copy} stil önekiyle kopyalandı`); return; }
+  const ap = t.closest('[data-appr]'); if (ap) { const f = SB[+ap.dataset.appr]; f.ok = !f.ok; renderSB(); renderPipe(); syncSampleShots(); return; }
+  const rg = t.closest('[data-regen]'); if (rg) { const i = +rg.dataset.regen; SB[i].ok = false; renderSB(); const el = $(`[data-sb="${i}"]`); el.classList.add('regen'); toast(`Kare ${SB[i].s} yeniden üretiliyor`); renderPipe(); return; }
+  if (t.closest('#sbAll')) { SB.forEach(f => f.ok = true); renderSB(); renderPipe(); syncSampleShots(); toast('Tüm kareler onaylandı · video çekimleri başlayabilir'); return; }
+  if (t.closest('#planBtn')) return makePlan();
+  if (t.closest('#prodBtn')) return runProduction();
+  if (t.closest('#styleReset')) { $('#styleTxt').value = STYLE_DEFAULT; toast('Stil öneki varsayılana döndü'); return; }
+  if (t.closest('#reviseBtn')) { const v = $('#reviseIn').value.trim(); if (!v) { $('#reviseIn').focus(); return; } toast('Plan düzeltiliyor: ' + v.slice(0, 48)); $('#reviseIn').value = ''; makePlan(); return; }
+  // projects
+  if (t.closest('#newProj') || t.closest('#newProj2')) return toast('Yeni proje · tür seç: Dizi, Radyo tiyatrosu, Görsel roman');
+  // queue actions
+  const act = t.closest('[data-act]');
+  if (act) {
+    const id = +act.closest('[data-job]').dataset.job, j = JOBS.find(x => x.id === id), a = act.dataset.act;
+    if (a === 'del') { const el = act.closest('.job'); el.classList.add('gone'); setTimeout(() => { JOBS = JOBS.filter(x => x.id !== id); renderQueue(); }, 300); return; }
+    if (a === 'dl') return toast('İndiriliyor · ' + j.task.toLowerCase() + '_' + j.seed + (j.kind === 'img' ? '.png' : '.mp4'));
+    if (a === 'lib') return toast('Kütüphaneye eklendi');
+    if (a === 'reuse') { const tab = j.kind === 'img' && j.task !== 'Giydirme' ? 'gorsel' : j.task === 'Giydirme' ? 'giydirme' : 'video'; setTab(tab); const ta = $(`[data-view="${tab}"] .pe textarea`); if (ta) { ta.value = j.prompt; paintPE(ta.closest('.pe')); } toast('Prompt yeniden kullanılıyor'); return; }
+    if (a === 'tovid') { setTab('video'); pressSeg('vmode', 'fl'); pressSeg('flpick', 'first'); toast('Görsel ilk kare olarak eklendi · I2VA'); return; }
+    if (a === 'ext') { setTab('video'); pressSeg('vmode', 'ref'); toast('Video uzatma için tepsiye eklendi'); return; }
+  }
+  if (t.closest('#qClear')) { JOBS = JOBS.filter(j => j.st !== 'done'); renderQueue(); return; }
+  // settings
+  if (t.closest('#openSettings')) return openDlg();
+  if (t.closest('[data-close]') || t === $('#dlgBack')) return closeDlg();
+  if (t.closest('#saveSettings')) { closeDlg(); toast('Ayarlar kaydedildi · Drive\'ım/H3Studio'); return; }
+  const cl = t.closest('[data-clear]'); if (cl) { $('#' + cl.dataset.clear).value = ''; toast('API anahtarı temizlendi'); return; }
+  const vf = t.closest('[data-verify]');
+  if (vf) { const st = vf.parentElement.querySelector('.vstat'); st.innerHTML = '<span class="led on pulse"></span>Doğrulanıyor…'; setTimeout(() => st.innerHTML = '<span class="led on"></span>Doğrulandı · 412 ms', 1000); return; }
+  const dn = t.closest('[data-sec]'); if (dn) { $('#' + dn.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' }); $$('#dnav button').forEach(b => b.classList.toggle('on', b === dn)); return; }
+  if (t.closest('#vPlay')) { playing = !playing; lastP = 0; $('#vPlay').innerHTML = icon(playing ? 'pause' : 'play'); if (playing) requestAnimationFrame(playLoop); return; }
+  const sc = t.closest('#vScrub'); if (sc) { const r = sc.getBoundingClientRect(); playT = (e.clientX - r.left) / r.width * +$('[data-knob="vdur"]').dataset.val; paintTransport(); return; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (dlgOpen) closeDlg(); $$('.dd.open').forEach(d => d.classList.remove('open')); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { const b = $(`.view.on [data-create]`); if (b) b.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-slot]')) { e.preventDefault(); e.target.click(); }
+});
+$('#dbody')?.addEventListener('scroll', () => {
+  const top = $('#dbody').scrollTop + 40; let cur = 's-prov';
+  ['s-prov', 's-lora', 's-drive', 's-conn'].forEach(id => { if ($('#' + id).offsetTop <= top) cur = id; });
+  $$('#dnav button').forEach(b => b.classList.toggle('on', b.dataset.sec === cur));
+});
+function addRef(it) {
+  if (curTab === 'gorsel') { if (it.k !== 'img') return toast('Görsel sekmesi yalnızca görsel referans alır'); if (gRefs.length >= 8) return toast('En fazla 8 görsel'); gRefs.push(it.f); renderG(); pressSeg('gmode', 'edit'); return toast(`Görsel ${gRefs.length} olarak eklendi`); }
+  if (curTab === 'video') { const lim = { img: 9, vid: 3, aud: 3 }; if (vRefs[it.k].length >= lim[it.k]) return toast('Bu türde referans sınırı doldu'); vRefs[it.k].push(it.f); pressSeg('vmode', 'ref'); renderV(); return toast(`${KIND[it.k].charAt(0) + KIND[it.k].slice(1).toLocaleLowerCase('tr-TR')} referansı eklendi`); }
+  if (curTab === 'giydirme') return fillSlotFromFile(it.f);
+  if (curTab === 'film') return toast(`${it.f} film referanslarına eklendi`);
+  toast('Önce bir oluşturma sekmesi seç');
+}
+</script>
+</body>
+</html>
