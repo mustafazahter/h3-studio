@@ -6,7 +6,7 @@ HIZLI_PROFIL_ANLAM_KOPRUSU = True  #@param {type:"boolean"}
 #@markdown Sanal deneme için **FASHN VTON** eklentisi (yalnız üst / alt / elbise)
 FASHN_VTON = True  #@param {type:"boolean"}
 #@markdown **Ses iyileştirme** eklentileri (süper çözünürlük + gürültü azaltma; ② Ses iyileştirme ile birlikte işaretle)
-SES_IYILESTIRME = True  #@param {type:"boolean"}
+SES_IYILESTIRME = False  #@param {type:"boolean"}
 import json
 if shutil.disk_usage('/content').free < 30 * 2**30:
     raise RuntimeError("Diskte 30 GiB'den az boş yer var. Çalışma zamanını silip yeniden bağlan.")

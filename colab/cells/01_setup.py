@@ -6,7 +6,7 @@
 #@markdown
 #@markdown Sürüm / dal (boş bırak = `main`):
 STUDIO_DALI = "main"  #@param {type:"string"}
-import torch, shutil, subprocess, sys, os, json, base64
+import torch, shutil, subprocess, sys, os, json, base64, re
 from pathlib import Path
 
 # ---- 1) GPU check: stop before installing anything on an unsuitable machine
@@ -167,14 +167,19 @@ if not mcfg.exists():
 # Keep node packs from replacing PyTorch (a wrong torch = ComfyUI without GPU)
 import importlib.metadata as _md
 CONSTRAINTS = Path('/content/pip_constraints.txt')
-CONSTRAINTS.write_text(''.join(f'{p}=={_md.version(p)}\n' for p in ('torch', 'torchvision', 'torchaudio')))
+PINNED = ('torch', 'torchvision', 'torchaudio', 'numpy')   # node packs must never replace these
+CONSTRAINTS.write_text(''.join(f'{p}=={_md.version(p)}\n' for p in PINNED))
 
 def install_node_requirements():
     """Install requirements of every custom node on Drive (fast, from the pip cache)."""
     for d in sorted(p for p in cn.iterdir() if p.is_dir()):
         req = d / 'requirements.txt'
         if req.is_file():
-            r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-r', str(req), '-c', str(CONSTRAINTS)], capture_output=True, text=True)
+            # drop lines that pin the core packages (e.g. numpy<=1.26 would break ComfyUI); the constraints keep them as they are
+            keep = [l for l in req.read_text(encoding='utf-8', errors='ignore').splitlines()
+                    if re.split(r'[<>=!~;\[\s]', l.strip().lower(), 1)[0] not in PINNED]
+            tmp = Path('/content/_req_' + d.name + '.txt'); tmp.write_text('\n'.join(keep) + '\n', encoding='utf-8')
+            r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-r', str(tmp), '-c', str(CONSTRAINTS)], capture_output=True, text=True)
             print(('  ✓ ' if r.returncode == 0 else '  ⚠️ ') + d.name + ('' if r.returncode == 0 else ': ' + r.stderr.strip().splitlines()[-1][:200]))
     lines = [l.strip() for l in EXTRA_REQ.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')]
     if lines:

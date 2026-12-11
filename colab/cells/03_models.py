@@ -18,7 +18,7 @@ FASHN_VTON_MODELI = True  #@param {type:"boolean"}
 #@markdown   ↳ FASHN VTON v1.5 ağırlıkları (Apache-2.0; üst/alt/elbise için)
 YEREL_PROMPT_IYILESTIRICI = True  #@param {type:"boolean"}
 #@markdown   ↳ 9B yerel prompt iyileştirici (~7 GB). Kapalıysa Ayarlar'dan Gemini/OpenAI kullan.
-SES_IYILESTIRME_MODELI = True  #@param {type:"boolean"}
+SES_IYILESTIRME_MODELI = False  #@param {type:"boolean"}
 #@markdown   ↳ ses süper çözünürlük + gürültü azaltma modelleri (① hücresinde eklentiyi de işaretle)
 #@markdown
 #@markdown **Drive yedeği** (varsayılan kapalı). Açıksa: `Drive'ım/H3_models` içinde varsa oradan kopyalar, yoksa indirir ve oraya da kaydeder (Drive'ın kotasını yer).
