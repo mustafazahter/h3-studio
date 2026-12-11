@@ -397,6 +397,11 @@ def build_video(env=DEFAULT_ENV, *, profile="quality", task="T2VA", prompt="", w
         g["lora"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": model, "lora_name": lora,
                                                                      "strength_model": 1.0}}
         model = ["lora", 0]
+    if env.has("ModelAttentionBackend"):
+        # Faster attention kernels (the backend Toybox's graph uses); dense attention, no token dropping.
+        g["attn"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": model,
+                                                                       "attention": "comfy kitchen attention"}}
+        model = ["attn", 0]
     cond = {"clip": ["clip", 0], "vae": ["vae", 0], "prompt": prompt, "width": int(width), "height": int(height),
             "length": length}
     if ref_task:

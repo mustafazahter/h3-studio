@@ -496,7 +496,7 @@ def finish_video(cfg, job):
                 if name:
                     (Path(cfg["comfy_input_dir"]) / name).unlink(missing_ok=True)
         elif flac:
-            audio.mux(part, flac, final, bitrate)
+            audio.mux(part, flac, final, bitrate, lufs=cfg["audio"].get("loudness_lufs", -14.0))
         else:
             shutil.copyfile(part, final)
             warnings.append("Kayıpsız ses dosyası bulunamadı; ComfyUI'nin videosu kullanıldı")
