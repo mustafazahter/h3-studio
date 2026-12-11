@@ -522,7 +522,11 @@ def test_rewriter(cfg, body):
     if provider not in ("gemini", "openai"):
         raise UserError("Yerel model için doğrulama gerekmez")
     conf = dict(cfg["rewriter"].get(provider, {}))
-    conf.update({k: v for k, v in (body.get("conf") or {}).items() if v not in ("", None)})
+    given = {k: v for k, v in (body.get("conf") or {}).items() if v not in ("", None)}
+    if provider == "openai" and given.get("base_url") and not given.get("api_key") and \
+            (not conf.get("base_url") or openai_url(given["base_url"]) != openai_url(conf["base_url"])):
+        conf["api_key"] = ""  # the stored key only goes to the stored endpoint, never to a new address
+    conf.update(given)
     rw = dict(cfg["rewriter"], temperature=0.2, top_p=0.9)
     ping = [("text", "Reply with the single word OK.")]
     t0 = time.time()

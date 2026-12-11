@@ -90,7 +90,8 @@ prompt via ComfyUI `TextGenerate` (same path as video), Gemini and OpenAI-compat
 
 Request: `model` (library id, the person) + `items[]` (`{slot, id, kind: "product"|"worn"}`), slots:
 `top, bottom, dress, outerwear, shoes, bag, jewelry, watch, eyewear, hat`. Options: `keep[]` (face, hair, pose,
-background, light), `fit` (slim|regular|loose), `extract_worn` (bool), `size`, `engine` (h3image|ph3|fashn), `seed`.
+background, light), `fit` (slim|regular|loose), `extract_worn` (bool), `size`, `engine` (h3image|ph3|fashn), `seed`,
+`note` (style note, plain text ≤ 300 chars, appended to the edit prompt as a style instruction; unused by FASHN).
 
 Image pipeline:
 1. (optional) for each `worn` item with `extract_worn`: an edit pass that isolates the item on white ("try-off").
@@ -100,11 +101,13 @@ Image pipeline:
    `<Subject 1> is the woman in <Picture 1>. <Subject 2> is the black satin slip dress in <Picture 2>. …
    <Subject 1> wears <Subject 2> … Keep face, hair, body shape, pose, hands, background and lighting exactly the same.`
    The prompt expander is OFF for try-on (identity-sensitive). Jewelry refs are fed at 2048 px.
-3. Engine `fashn` (only tops/bottoms/dresses): FASHN VTON v1.5 node; optional H3-Image refine pass.
+3. Engine `fashn` (only tops/bottoms/dresses): FASHN VTON v1.5 node (no refine pass).
 
 Video pipeline (output = video): run the image pipeline, then Ref2VA where the try-on still is `<Picture 1>` declared
 "the first frame of [Shot 1]" and product shots are `<Subject N>` references; motion preset (podyum yürüyüşü,
 360° dönüş, poz değişimi, kumaş hareketi, serbest) + camera (sabit, yakınlaş, çevrele) + seconds + resolution.
+Aspect `auto` (the default) takes the still's shape; in the Video tab `auto` follows the first referenced picture
+(or the first / last frame, or the extended video), clamped to 21:9 … 9:21, and 16:9 when nothing is referenced.
 A try-on job is a **parent job with child jobs** (still → video) shown as one card with stages.
 
 ## Film Agent (Film Ajanı)
@@ -128,6 +131,15 @@ runtime can resume.
 
 ## HTTP API (JSON; Turkish error messages in `{"error": "..."}` with HTTP 400)
 
+Request rules: a POST whose `Origin` header is present must match the `Host` (or `X-Forwarded-Host`) header, else
+403; JSON endpoints require `Content-Type: application/json` (`/api/upload` keeps the file's own type).
+`POST /api/config` ignores machine paths and addresses (`comfy_url`, `comfy_input_dir`, `comfy_dir`, `guides`,
+`skills_dir`, `image.spec_*`): only whoever writes `config.json` (the Colab cell) sets them.
+Jobs ComfyUI no longer knows (in neither `/queue` nor `/history` on two refreshes ≥ 10 s apart) fail with
+"ComfyUI yeniden başladı; işi tekrar başlat"; at start the server finishes `joining` jobs again from ComfyUI's
+saved files and marks film runs left in `planning` as errors. In ref mode a tray whose items the prompt never
+mentions (`@Görsel1`, `@Picture1` …) is not used and the job carries a warning.
+
 Kept from Toybox (same semantics, renamed where noted):
 `GET /api/config` · `POST /api/config` · `GET /api/library` · `POST /api/upload` · `POST /api/library/delete` ·
 `POST /api/library/from_job` · `GET|POST /api/folders` · `POST /api/library/move` · `GET /api/jobs` ·
@@ -142,8 +154,8 @@ New:
 - `POST /api/tryon` → creates a try-on parent job (body as in the Try-On section + `output: "image"|"video"` and video
   options). Returns the job.
 - `POST /api/film/plan` `{template, idea, tray, seconds, planner, options, style_prefix}` → run with `plan` filled,
-  status `planned`.
-- `POST /api/film/start` `{run_id}` · `POST /api/film/approve` `{run_id, shot, approve: bool}` ·
+  status `planned`. Tray items may carry `role` (character | location | product), passed to the planner as a hint.
+- `POST /api/film/start` `{run_id}` (also resumes an `error` / `stopped` run, keeping finished shots) · `POST /api/film/approve` `{run_id, shot, approve: bool}` ·
   `POST /api/film/regen_frame` `{run_id, shot}` · `POST /api/film/revise` `{run_id, text}` · `POST /api/film/stop`
   · `GET /api/film/runs` · `GET /api/film/run?id=`.
 - `GET /api/projects` · `POST /api/projects` (create / rename / delete): a project is a name + a library folder +

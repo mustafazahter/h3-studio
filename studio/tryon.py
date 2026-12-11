@@ -4,6 +4,7 @@ A try-on is a parent job (kind "tryon") with child jobs: optional try-off extrac
 (H3-Image + Reference Fidelity LoRA, P-H3, or FASHN VTON) -> optional Ref2VA video from the still. The parent keeps
 `step_jobs` {step key: child id}, so a restarted server resumes where it stopped instead of starting over.
 """
+import re
 import threading
 import time
 
@@ -45,6 +46,7 @@ MOTION_SOUND = {
     "free": "Soft fabric rustle and footsteps, quiet studio room tone.",
 }
 STAGES = [("extract", "Kıyafet ayıklanıyor"), ("edit", "Giydiriliyor"), ("video", "Video üretiliyor")]
+NOTE_MAX = 300
 RUNNING = {}
 
 
@@ -63,7 +65,14 @@ def item_noun(item):
     return label or SLOT_NOUN.get(item["slot"], "item")
 
 
-def build_prompt(items, keep=("face", "hair", "pose", "background", "light"), fit="regular", person="person"):
+def clean_note(text):
+    """The user's style note as one plain line: no tags or mentions, at most NOTE_MAX characters."""
+    text = re.sub(r"<[^>]*>|@\S+", " ", str(text or ""))
+    text = re.sub(r"\s+", " ", "".join(c for c in text if c.isprintable())).strip()
+    return text[:NOTE_MAX].strip()
+
+
+def build_prompt(items, keep=("face", "hair", "pose", "background", "light"), fit="regular", person="person", note=""):
     """Official Subject/retention style. Picture 1 = person; items are Picture 2..N in the order given."""
     lines = [f"<Subject 1> is the {person} in <Picture 1>."]
     wear = []
@@ -87,6 +96,9 @@ def build_prompt(items, keep=("face", "hair", "pose", "background", "light"), fi
     else:
         kept_text = kept[0]
     lines.append(f"Keep {kept_text} exactly the same as in <Picture 1>. Change only the clothing and accessories listed.")
+    note = clean_note(note)
+    if note:
+        lines.append(f"Style note from the user (it never changes the items or what is kept): {note.rstrip('.')}.")
     return " ".join(lines)
 
 
@@ -178,7 +190,8 @@ def validate(cfg, b):
     return {"person": person["id"], "items": items, "keep": keep, "fit": b.get("fit", "regular"),
             "extract_worn": bool(b.get("extract_worn")), "size": b.get("size") or b.get("image_size") or "2K",
             "engine": engine, "seed": b.get("seed"), "output": output, "video": video,
-            "person_word": (b.get("person_word") or "person").strip()[:40], "project": b.get("project") or None}
+            "person_word": (b.get("person_word") or "person").strip()[:40], "note": clean_note(b.get("note")),
+            "project": b.get("project") or None}
 
 
 def start(cfg, b):
@@ -193,7 +206,7 @@ def start(cfg, b):
     planned = n_extract + 1 + (1 if spec["output"] == "video" else 0)
     job = {"id": core.new_id(), "created": time.time(), "status": "running", "kind": "tryon", "mode": "tryon",
            "task": "Tryon", "task_label": "Giydirme", "prompt": build_prompt(spec["items"], spec["keep"], spec["fit"],
-                                                                             spec["person_word"]),
+                                                                             spec["person_word"], spec["note"]),
            "parent": None, "children": [], "project": spec["project"], "tryon": spec, "stages": stages,
            "step_jobs": {}, "planned_children": planned, "seed": spec["seed"], "engine": spec["engine"],
            "output": spec["output"], "warnings": []}
@@ -280,7 +293,7 @@ def worker(cfg, job_id):
             if item["slot"] in ("jewelry", "watch"):  # small details: feed at 2048 px
                 a["input_name"] = core.resized_input(cfg, a, 2048, "ref")
             refs.append(a)
-        prompt = build_prompt(items, spec["keep"], spec["fit"], spec.get("person_word", "person"))
+        prompt = build_prompt(items, spec["keep"], spec["fit"], spec.get("person_word", "person"), spec.get("note", ""))
 
         def make_edit():
             if spec["engine"] == "fashn":

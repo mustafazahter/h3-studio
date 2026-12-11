@@ -211,6 +211,7 @@ export async function run() {
   await step('video: profile + generate', async () => {
     await nav('video');
     click('[data-vmode="ref"]');
+    Object.assign(S.v, { img: [], vid: [], aud: [], extend: null });  // no unmentioned refs: that asks to confirm
     const ta = $('[data-pe="video"]');
     typeInto(ta, 'Gece çatı katında rüzgâr, kamera yavaşça dönüyor; uzaktan şehir uğultusu.');
     const fast = $('.ipane.on [data-key="v.profile"] [data-v="fast"], .ipane.on [data-v="fast"]');

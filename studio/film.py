@@ -33,6 +33,7 @@ DEFAULT_OPTIONS = {"keyframes": False, "storyboard": False, "keyframe_use": "fir
                    "aspect": "16:9", "resolution": "720P", "intensity": "off", "profile": "", "image_engine": "auto",
                    "audio_quality": "", "audio_post": False}
 CPS = 2.6  # spoken words per second a shot can carry
+REF_ROLES = {"character": "a character", "location": "a location", "product": "a product or prop"}  # planner hints
 STYLE_PREFIX_FILE = core.GUIDES / "shotlist_style_prefix.txt"
 FILM_LOCK = threading.RLock()
 RUNNING = {}
@@ -467,18 +468,20 @@ def plan(cfg, b):
     limit = min(TEMPLATES[template]["max_seconds"], int(cfg["agent"].get("max_seconds", 180)))
     if not 10 <= seconds <= limit:
         raise UserError(f"Toplam süre 10 ile {limit} saniye arasında olmalı")
-    images = []
+    images, roles = [], []
     for t in b.get("tray") or []:
         aid = t["id"] if isinstance(t, dict) else t
         a = core.asset(aid)
         if a["kind"] == "image":
             images.append(aid)
+            role = t.get("role") if isinstance(t, dict) else None
+            roles.append(role if role in REF_ROLES else None)
     planner = b.get("planner") or cfg["agent"].get("provider", "gemini")
     if planner not in ("gemini", "openai", "local"):
         raise UserError("Bilinmeyen planlayıcı")
     run_id = core.new_id(10)
     run = {"id": run_id, "created": time.time(), "status": "planning", "template": template, "idea": idea,
-           "images": images, "tray": [{"id": i} for i in images], "seconds": seconds, "planner": planner,
+           "images": images, "roles": roles, "tray": [{"id": i} for i in images], "seconds": seconds, "planner": planner,
            "options": options_of(b), "project": b.get("project") or None,
            "style_prefix": (b.get("style_prefix") or default_style_prefix()) if template == "shotlist" else "",
            "stages": [{"id": s, "label": label, "status": "waiting"} for s, label in STAGES], "shots": [],
@@ -504,11 +507,13 @@ def _planner_call(cfg, run, parts):
 def _ref_parts(run):
     from PIL import Image, ImageOps
     parts = []
+    roles = run.get("roles") or []
     for i, aid in enumerate(run["images"], 1):
+        role = REF_ROLES.get(roles[i - 1]) if i <= len(roles) else None
         with Image.open(core.media_path(core.asset(aid))) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
             im.thumbnail((512, 512))
-            parts += [("text", f"Görsel{i}:"), ("image", im)]
+            parts += [("text", f"Görsel{i}" + (f" (the user marked it as {role}):" if role else ":")), ("image", im)]
     return parts
 
 
@@ -550,9 +555,17 @@ def apply_plan(run, raw_plan, unified, meta):
     """Store a checked plan; shots whose prompt did not change keep their frame and video."""
     old = {s["id"]: s for s in run.get("shots", [])}
     shots = []
+    prev_changed = False  # the shot before this one gets a new clip, so an extension of the old clip is stale
     for s in flatten(unified):
         prev = old.get(s["id"])
         keep = prev and prev.get("prompt_data") == s["prompt"]
+        if keep and prev_changed and (prev.get("video") or {}).get("extended"):
+            prev = dict(prev, video=None, status="waiting", status_label=SHOT_STATUS["waiting"])
+            prev.pop("transition", None)
+            changed = True
+        else:
+            changed = not keep
+        prev_changed = changed
         shots.append(prev if keep else {"id": s["id"], "scene": s["scene"], "seconds": s["prompt"]["seconds"],
                                         "prompt_data": s["prompt"], "status": "waiting",
                                         "status_label": SHOT_STATUS["waiting"], "frame": None, "video": None})
@@ -608,7 +621,16 @@ def stop(b):
     run_id = b.get("run_id") or b.get("id")
     load_run(run_id)
     CANCEL.add(run_id)
-    return mutate(run_id, lambda r: r.update(status="stopped") if r["status"] in ("running", "waiting_approval") else None)
+    return mutate(run_id, lambda r: r.update(status="stopped") if r["status"] in ("running", "waiting_approval",
+                                                                                    "planning") else None)
+
+
+def fail_planning():
+    """At server start: a run still "planning" lost its planner call with the old process."""
+    for r in list_runs():
+        if r["status"] == "planning":
+            mutate(r["id"], lambda run: (run.update(status="error", error="Planlama yarıda kaldı"),
+                                         set_stage(run, "plan", "error")))
 
 
 def approve(cfg, b):
@@ -720,10 +742,15 @@ def worker(cfg, run_id):
         # 1) character sheet
         sheet = None
         if opts.get("character_sheet"):
-            if not run.get("character_sheet"):
+            if not (run.get("character_sheet") or {}).get("asset"):
                 mutate(run_id, lambda r: set_stage(r, "character_sheet", "running"))
-                job = _image_job(cfg, run, character_sheet_prompt(run), tray_images)
-                mutate(run_id, lambda r: r.update(character_sheet={"job": job["id"]}))
+                stored = (run.get("character_sheet") or {}).get("job")
+                old_job = core.get_job(stored) if stored else None
+                if old_job is None or old_job["status"] == "error":  # unknown or failed: queue a new sheet
+                    job = _image_job(cfg, run, character_sheet_prompt(run), tray_images)
+                    mutate(run_id, lambda r: r.update(character_sheet={"job": job["id"]}))
+                else:
+                    job = old_job
                 job = _wait(cfg, run_id, job["id"])
                 item = jobs.add_output_to_library(cfg, job["id"], run.get("folder"))
                 run = mutate(run_id, lambda r: (r.update(character_sheet={"job": job["id"], "asset": item["id"]}),

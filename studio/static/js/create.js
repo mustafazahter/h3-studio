@@ -241,11 +241,11 @@ export function refresh() {
   $$('[data-row-wrap="v.fast"]').forEach(e => (e.hidden = v.profile !== 'fast'));
   const n = Object.keys(t.slots).length, isV = t.out === 'video';
   setSum('t.task', isV ? 'Giydirme → Ref2VA' : 'Giydirme');
-  setSum('t.out', isV ? `${t.res} · 9:16 · ${t.dur} sn` : `${px('3:4', t.size)} · 3:4`);
+  setSum('t.out', isV ? `${t.res} · Oto · ${t.dur} sn` : `${px('auto', t.size)}`);
   setSum('t.eta', fmtEta((IMG_T[t.size] || 30) * 1.8 + (t.extract ? Object.values(t.slots).filter(s => s.kind === 'worn').length * 20 : 0) + (isV ? vEta(t.res, t.dur, t.profile) : 0)));
   setSum('t.line', `${n} ürün · ${isV ? 'Video' : 'Görsel'} · ${isV ? t.res : t.size}`);
-  setSum('t.method', t.engine === 'fashn' ? 'FASHN VTON v1.5 → isteğe bağlı H3-Image ince ayar' + (isV ? ' → H3 Ref2VA' : '') : `${t.engine === 'ph3' ? 'P-H3' : 'H3-Image'} çoklu referans düzenleme${t.engine === 'h3image' ? ' + Reference Fidelity LoRA' : ''}${isV ? ' → H3 Ref2VA ile videoya' : ''}`);
-  const om = $('#tOutMeta'); if (om) om.textContent = isV ? `${(MOVES.find(m => m.v === t.move) || {}).l || ''} · ${t.dur} sn` : `${t.size} · 3:4`;
+  setSum('t.method', t.engine === 'fashn' ? 'FASHN VTON v1.5 sanal deneme (stil notu kullanılmaz)' + (isV ? ' → H3 Ref2VA' : '') : `${t.engine === 'ph3' ? 'P-H3' : 'H3-Image'} çoklu referans düzenleme${t.engine === 'h3image' ? ' + Reference Fidelity LoRA' : ''}${isV ? ' → H3 Ref2VA ile videoya' : ''}`);
+  const om = $('#tOutMeta'); if (om) om.textContent = isV ? `${(MOVES.find(m => m.v === t.move) || {}).l || ''} · ${t.dur} sn` : `${t.size} · oto`;
   const ot = $('#tOutTxt'); if (ot) ot.textContent = isV ? 'Video çıktısı' : 'Görsel çıktısı';
   const kt = $('#tKeepTxt'); if (kt) kt.textContent = KEEP.filter(([k]) => t.keep[k]).map(([, l]) => l).join(' · ') || '—';
   R.refreshFilm && R.refreshFilm();
@@ -293,6 +293,7 @@ R.validate = validate;
 
 /* ---------- submit ---------- */
 const busy = new Set();
+let refWarned = null;
 async function withBusy(tab, label, fn) {
   if (busy.has(tab)) return;
   busy.add(tab);
@@ -316,6 +317,11 @@ export async function go(tab) {
   if (tab === 'gorsel' || tab === 'video') {
     const body = validate(tab);
     if (!body) return;
+    // ref mode: tray items the prompt never mentions are not used; warn once, a second press sends anyway
+    if (tab === 'video' && body.mode === 'ref' && body.tray.some(t => !t.extend) && !body.prompt.match(MENTION_RE)) {
+      const key = JSON.stringify([body.prompt, body.tray.map(t => t.id)]);
+      if (refWarned !== key) { refWarned = key; return toast('Referanslar prompt’ta anılmadı; @Görsel1 gibi an ya da yine de göndermek için tekrar bas', true); }
+    }
     await withBusy(tab, 'Gönderiliyor…', async () => {
       if (S[tab === 'gorsel' ? 'g' : 'v'].imp) {
         const fp = await finalPrompt(tab);
@@ -323,7 +329,8 @@ export async function go(tab) {
         body.final_prompt = fp;
       }
       const job = await api('api/generate', body);
-      accepted(job, tab === 'gorsel' ? 'Görsel kuyruğa eklendi' : 'Video kuyruğa eklendi');
+      const warn = tab === 'video' && job && Array.isArray(job.warnings) && job.warnings.length ? ` · ${job.warnings[0]}` : '';
+      accepted(job, (tab === 'gorsel' ? 'Görsel kuyruğa eklendi' : 'Video kuyruğa eklendi') + warn);
     });
     return;
   }
@@ -348,10 +355,16 @@ export async function go(tab) {
 export function reuse(j) {
   if (j.kind === 'tryon' || j.task === 'tryon') {
     R.nav('giydirme');
-    if (j.model) S.t.model = j.model;
-    if (Array.isArray(j.items)) { S.t.slots = {}; j.items.forEach(i => { if (assetById(i.id)) S.t.slots[i.slot] = { id: i.id, kind: i.kind || 'product' }; }); }
-    if (j.note != null) { S.t.note = j.note; const n = $('#tNote'); if (n) n.value = j.note; }
-    renderT(); renderLib();
+    const sp = j.tryon || {};
+    if (sp.person && assetById(sp.person)) S.t.model = sp.person;
+    if (Array.isArray(sp.items)) { S.t.slots = {}; sp.items.forEach(i => { if (assetById(i.id)) S.t.slots[i.slot] = { id: i.id, kind: i.kind || 'product' }; }); }
+    if (Array.isArray(sp.keep)) S.t.keep = Object.fromEntries(KEEP.map(([k]) => [k, sp.keep.includes(k)]));
+    if (sp.fit) S.t.fit = sp.fit;
+    if (sp.engine) S.t.engine = sp.engine;
+    if (sp.size) S.t.size = sp.size;
+    if (sp.output) S.t.out = sp.output;
+    if (sp.note != null) { S.t.note = sp.note; const n = $('#tNote'); if (n) n.value = sp.note; }
+    buildInspectors(); setSeg('t.out', S.t.out, true); renderT(); renderLib(); saveFormSoon();
     return toast('Giydirme ayarları yüklendi');
   }
   if (j.mode === 'image' || j.kind === 'image') {

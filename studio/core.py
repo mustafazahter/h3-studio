@@ -85,6 +85,9 @@ DEFAULT_CONFIG = {
               "spec_ph3": str(GUIDES / "p_h3_image_spec.txt"), "spec_h3image": str(GUIDES / "h3_image_spec.txt")},
 }
 API_KEYS = (("rewriter", "gemini"), ("rewriter", "openai"))
+# Machine paths / addresses: set only by whoever writes config.json (the Colab cell), never by a browser request.
+SERVER_ONLY_KEYS = ("comfy_url", "comfy_input_dir", "comfy_dir", "guides", "skills_dir")
+SERVER_ONLY_PREFIXES = {"image": "spec_"}
 
 lock = threading.RLock()
 
@@ -141,7 +144,10 @@ def public_config(cfg):
 def save_config(new):
     """An empty api_key from the form keeps the stored key; "__CLEAR__" removes it."""
     old = load_config()
-    new = {k: copy.deepcopy(new[k]) for k in DEFAULT_CONFIG if k in new}
+    new = {k: copy.deepcopy(new[k]) for k in DEFAULT_CONFIG if k in new and k not in SERVER_ONLY_KEYS}
+    for sect, prefix in SERVER_ONLY_PREFIXES.items():
+        if isinstance(new.get(sect), dict):
+            new[sect] = {k: v for k, v in new[sect].items() if not k.startswith(prefix)}
     secrets = {}
     for a, b in API_KEYS:
         sect = new.get(a, {}).get(b)
@@ -480,8 +486,10 @@ def resized_input(cfg, item, long_side, tag):
 # ---------------------------------------------------------------- references and sizes
 
 # @Görsel1 / @Video1 / @Ses1 (Turkish UI), @Image1 / @Audio1, and Toybox's @圖片1 / @影片1 / @音訊1
-MENTION_RE = re.compile(r"@(Görsel|Gorsel|Resim|Image|圖片|图片|Video|影片|视频|Ses|Audio|音訊|音频)\s?(\d+)", re.IGNORECASE)
-MENTION_KIND = {"görsel": "image", "gorsel": "image", "resim": "image", "image": "image", "圖片": "image", "图片": "image",
+MENTION_RE = re.compile(r"@(Görsel|Gorsel|Resim|Image|Picture|圖片|图片|Video|影片|视频|Ses|Audio|音訊|音频)\s?(\d+)",
+                        re.IGNORECASE)
+MENTION_KIND = {"görsel": "image", "gorsel": "image", "resim": "image", "image": "image", "picture": "image",
+                "圖片": "image", "图片": "image",
                 "video": "video", "影片": "video", "视频": "video", "ses": "audio", "audio": "audio", "音訊": "audio",
                 "音频": "audio"}
 LABEL = {"image": "Picture", "video": "Video", "audio": "Audio"}
@@ -526,13 +534,14 @@ def round32(x):
 
 
 def video_dims(aspect, resolution, auto_size=None):
-    """Short side from 480P/720P/1080P; aspect "auto" follows auto_size (first frame / extension source)."""
+    """Short side from 480P/720P/1080P; aspect "auto" follows auto_size (first picture / extension source)."""
     try:
         short = int(str(resolution).rstrip("pP"))
     except ValueError:
         short = 720
-    if aspect == "auto" and auto_size and auto_size[0]:
+    if aspect == "auto" and auto_size and auto_size[0] and auto_size[1]:
         a, b = auto_size
+        a = min(max(a, b * 9 / 21), b * 21 / 9)  # keep odd pictures within 21:9 .. 9:21
     else:
         a, b = ASPECTS.get(aspect, (16, 9))
     w, h = (short * a / b, short) if a >= b else (short, short * b / a)

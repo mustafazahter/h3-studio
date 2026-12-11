@@ -152,7 +152,8 @@ def fetch(t):
     if target.is_file():
         return t, 'zaten var', 0.0
     if cached and cached.is_file():
-        shutil.copy(str(cached), str(target)); how = "Drive'dan"
+        part = Path(str(target) + '.part')           # a cut copy must never look like a finished model file
+        shutil.copy(str(cached), str(part)); part.rename(target); how = "Drive'dan"
     else:
         got = Path(hf_hub_download(repo_id=t['repo'], filename=t['name'], repo_type=t['rtype'], local_dir='/content/hf'))
         shutil.move(str(got), str(target))

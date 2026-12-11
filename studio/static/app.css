@@ -422,6 +422,7 @@ body.t-video .vid-only{display:block;animation:paneIn .45s var(--ease)}
 .over::before{opacity:1!important}
 .rx{position:absolute;top:4px;right:4px;z-index:8;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;color:#0B0B0C;opacity:0;transition:opacity .2s var(--ease)}
 .rslot:hover .rx,.fl-slot:hover .rx,.rslot:focus-within .rx{opacity:1}
+@media (hover:none){.it-acts,.rx{opacity:1}}
 .rlab{font-size:10px;color:var(--gr2);font-family:var(--mono);white-space:nowrap}
 .edtag{font-size:9px;font-weight:700;color:var(--acc);background:var(--acc-t);padding:1px 6px;border-radius:10px;margin-top:-2px}
 .g-tray{padding:14px 16px 16px;border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--wash));box-shadow:inset 0 0 0 1px var(--hair);margin-bottom:16px;flex:none}

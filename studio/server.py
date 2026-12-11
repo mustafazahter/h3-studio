@@ -56,6 +56,10 @@ def safe_child(base, rel):
     return path
 
 
+TRUSTED_ORIGIN_SUFFIXES = (".googleusercontent.com", ".colab.dev", ".colab.research.google.com",
+                           "colab.research.google.com", ".trycloudflare.com")
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -111,7 +115,25 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
                 left -= len(chunk)
 
+    def foreign_origin(self):
+        """True when the browser says the request comes from another site (CSRF): Origin must match Host.
+        Requests without Origin (curl, the Colab cell, tests) pass; proxies that rewrite Host may send
+        X-Forwarded-Host, which counts too."""
+        origin = self.headers.get("Origin")
+        if origin is None:
+            return False
+        netloc = urllib.parse.urlparse(origin).netloc.lower()
+        hosts = {(self.headers.get(h) or "").split(",")[0].strip().lower() for h in ("Host", "X-Forwarded-Host")}
+        if netloc and netloc in hosts - {""}:
+            return False
+        # Colab's port proxy and the Cloudflare tunnel may rewrite Host; their own origins are trusted.
+        host = netloc.split(":")[0]
+        return not (host in ("localhost", "127.0.0.1") or host.endswith(TRUSTED_ORIGIN_SUFFIXES))
+
     def body_json(self):
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            raise UserError("İstek gövdesi application/json olmalı")
         n = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(n) if n else b""
         try:
@@ -181,6 +203,11 @@ class Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------------ POST
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
+        if self.foreign_origin():
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            if n:
+                self.rfile.read(n)
+            return self.send_json({"error": "Başka bir siteden gelen istek reddedildi"}, 403)
         try:
             cfg = core.load_config()
             if p == "/api/upload":
@@ -259,9 +286,11 @@ def boot(start_threads=True):
             print(f"Restored {n} library files into ComfyUI's input folder")
     except OSError as e:
         print("restore_inputs:", e)
+    film.fail_planning()
     if start_threads:
         DOCTOR.start()
         jobs.MONITOR.start()
+        jobs.resume_joining(cfg)
         tryon.resume_all(cfg)
         film.resume_all(cfg)
     return cfg

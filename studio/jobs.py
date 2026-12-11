@@ -30,6 +30,10 @@ TASK_LABELS = {"Ref2VA": "Ref2VA", "I2VA": "I2VA", "FL2VA": "FL2VA", "L2VA": "L2
                "Edit": "Düzenle", "T2I": "T2I", "I2I": "Görselden görsel", "Tryon": "Giydirme", "Tryoff": "Ayıklama"}
 PENDING = ("queued", "running", "joining")
 POLL_SECONDS = 3.0  # how often child-job waiters re-check (tests lower it)
+# A queued prompt ComfyUI no longer knows (not in /queue, not in /history: ComfyUI restarted) fails after it was
+# missing on two refreshes at least MISSING_GRACE seconds apart (guards the moment between queue and history).
+MISSING_GRACE = 10.0
+MISSING_ERROR = "ComfyUI yeniden başladı; işi tekrar başlat"
 
 
 # ---------------------------------------------------------------- progress monitor (stdlib websocket)
@@ -144,6 +148,8 @@ class Monitor(threading.Thread):
 
 MONITOR = Monitor()
 REFRESH_LOCK = threading.Lock()
+MISSING = {}       # job id -> (first time seen missing, refreshes missing)
+FINISHING = set()  # job ids whose finish_worker thread is alive
 
 # Per-step seconds at REF_WORK (1344x768, 124 frames); learned per profile from finished jobs.
 REF_WORK = 1344 * 768 * 124
@@ -297,11 +303,14 @@ def generate_video(cfg, req, parent=None, kind="video"):
     auto_size = None
     if src:
         auto_size = (src.get("width"), src.get("height"))
-    elif task in ("I2VA", "FL2VA", "L2VA"):
+    elif chosen["image"] and chosen["image"][0].get("width"):  # first frame, or the first referenced picture
         first = chosen["image"][0]
-        auto_size = (first.get("width"), first.get("height")) if first.get("width") else None
+        auto_size = (first.get("width"), first.get("height"))
     width, height = core.video_dims(req.get("aspect", "16:9"), req.get("resolution", "720P"), auto_size)
     job = _common(req, kind, parent)
+    if req.get("mode", "ref") == "ref" and not core.MENTION_RE.search(req.get("prompt") or "") and \
+            any(not t.get("extend") for t in req.get("tray") or []):
+        job["warnings"].append("Referanslar prompt'ta anılmadı (@Görsel1 gibi); bu yüzden kullanılmadı")
     for kind_ in ("image", "video", "audio"):
         for item in chosen[kind_]:
             if not item.get("extend_frame"):
@@ -512,13 +521,36 @@ def finish_video(cfg, job):
 
 
 def finish_worker(cfg, job):
+    jid = job["id"]
     try:
-        update = finish_video(cfg, job)
-    except Exception as e:
-        update = {"status": "error", "error": f"Sonuç kaydedilemedi: {e}"}
-    job = core.update_job(job["id"], **update)
-    if job:
-        core.update_job(job["id"], outputs=outputs_of(job))
+        try:
+            update = finish_video(cfg, job)
+        except Exception as e:
+            update = {"status": "error", "error": f"Sonuç kaydedilemedi: {e}"}
+        job = core.update_job(jid, **update)
+        if job:
+            core.update_job(jid, outputs=outputs_of(job))
+    finally:
+        FINISHING.discard(jid)
+
+
+def start_finish(cfg, job):
+    """Run finish_worker for a job already saved as "joining" (once per job at a time)."""
+    if job["id"] in FINISHING:
+        return
+    FINISHING.add(job["id"])
+    threading.Thread(target=finish_worker, args=(cfg, job), daemon=True).start()
+
+
+def resume_joining(cfg):
+    """After a server restart: finish "joining" jobs again from ComfyUI's saved files (an error if they are gone)."""
+    with REFRESH_LOCK:
+        for job in core.load_jobs():
+            if job["status"] == "joining" and job.get("video"):
+                start_finish(cfg, job)
+            elif job["status"] == "joining":
+                core.update_job(job["id"], status="error", error="Sonuç kaydedilemedi: ComfyUI dosyası bulunamadı",
+                                finished=time.time())
 
 
 def refresh_jobs(cfg):
@@ -530,6 +562,7 @@ def _refresh_jobs(cfg):
     jobs = core.load_jobs()
     pending = [j for j in jobs if j["status"] in ("queued", "running") and j.get("prompt_id")]
     changed = {}
+    to_finish = []
     if pending:
         try:
             q = core.comfy(cfg, "/queue", timeout=10)
@@ -537,12 +570,23 @@ def _refresh_jobs(cfg):
             q = None
         if q is not None:
             running = {item[1] for item in q.get("queue_running", [])}
+            waiting = {item[1] for item in q.get("queue_pending", [])}
+            now = time.time()
             for job in pending:
                 try:
                     entry = core.history_entry(cfg, job["prompt_id"])
+                    known = True
                 except Exception:
-                    entry = None
+                    entry, known = None, False
                 upd = {}
+                if entry or not known or job["prompt_id"] in running or job["prompt_id"] in waiting:
+                    MISSING.pop(job["id"], None)
+                else:
+                    first, seen = MISSING.get(job["id"], (now, 0))
+                    MISSING[job["id"]] = (first, seen + 1)
+                    if seen + 1 >= 2 and now - first >= MISSING_GRACE:
+                        MISSING.pop(job["id"], None)
+                        upd = {"status": "error", "error": MISSING_ERROR, "finished": now}
                 if entry:
                     st = MONITOR.snapshot(job["prompt_id"])
                     if entry.get("status", {}).get("status_str") == "error":
@@ -560,8 +604,8 @@ def _refresh_jobs(cfg):
                             upd = {"status": "error", "error": "ComfyUI video kaydetmedi", "finished": time.time()}
                         else:
                             upd = {"video": vid, "audio": saved_audio(entry), "status": "joining"}
-                            threading.Thread(target=finish_worker, args=(cfg, dict(job, **upd)), daemon=True).start()
-                elif job["prompt_id"] in running and job["status"] != "running":
+                            to_finish.append(dict(job, **upd))
+                elif not upd and job["prompt_id"] in running and job["status"] != "running":
                     upd = {"status": "running"}
                 if upd:
                     changed[job["id"]] = upd
@@ -575,6 +619,8 @@ def _refresh_jobs(cfg):
                         j["outputs"] = outputs_of(j)
             core.save_json(core.JOBS_PATH, stored)
             jobs = stored
+    for job in to_finish:  # only now: "joining" is saved, so the finished result is never overwritten by it
+        start_finish(cfg, job)
     stats = load_stats()
     by_id = {j["id"]: j for j in jobs}
     for job in jobs:

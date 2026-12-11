@@ -187,3 +187,52 @@ def test_runs_list_and_stop(studio, fake):
     assert any(r["id"] == run["id"] for r in runs)
     code, r = studio.post("/api/film/stop", {"run_id": run["id"]})
     assert code == 200
+
+
+def test_revise_drops_extension_of_a_changed_shot(studio, fake):
+    run, _ = _plan(studio, fake)
+    rid = run["id"]
+
+    def mark(r):
+        for s in r["shots"]:
+            s["status"], s["video"] = "done", {"job": "x", "asset": "y", "extended": s["id"] == "2b"}
+    film.mutate(rid, mark)
+    changed = copy.deepcopy(SHOTLIST)
+    changed["scenes"][1]["prompts"][0]["cuts"][0]["action"] = "She tears the envelope open with shaking hands."
+    fake.chat_reply = lambda p: json.dumps(changed, ensure_ascii=False)
+    code, run = studio.post("/api/film/revise", {"run_id": rid, "text": "zarfı yırtarak açsın"})
+    assert code == 200, run
+    by = {s["id"]: s for s in run["shots"]}
+    assert by["1"]["status"] == "done" and by["1"]["video"]
+    assert by["2a"]["status"] == "waiting" and by["2a"]["video"] is None
+    assert by["2b"]["status"] == "waiting" and by["2b"]["video"] is None  # it extended the old 2a clip
+
+
+def test_planning_runs_after_restart_and_stop(studio, fake):
+    run, _ = _plan(studio, fake)
+    film.mutate(run["id"], lambda r: r.update(status="planning"))
+    code, r = studio.post("/api/film/stop", {"run_id": run["id"]})
+    assert code == 200 and r["status"] == "stopped"
+    film.mutate(run["id"], lambda r: r.update(status="planning"))
+    film.fail_planning()
+    r = film.load_run(run["id"])
+    assert r["status"] == "error" and r["error"] == "Planlama yarıda kaldı"
+
+
+@pytest.mark.parametrize("stored", ["done", "unknown"])
+def test_character_sheet_resumes_from_stored_job(studio, fake, stored):
+    run, _ = _plan(studio, fake, options={"character_sheet": True, "rewrite": False, "transition": "cut"})
+    if stored == "done":
+        code, job = studio.post("/api/generate", {"mode": "image", "prompt": "karakter sayfası"})
+        assert studio.wait_job(job["id"])["status"] == "done"
+        jid = job["id"]
+    else:
+        jid = "deadbeef0000"
+    film.mutate(run["id"], lambda r: r.update(character_sheet={"job": jid}))
+    code, r = studio.post("/api/film/start", {"run_id": run["id"]})
+    assert code == 200, r
+    r = _wait_run(studio, run["id"], statuses=("done", "error"))
+    sheet = r["character_sheet"]
+    assert sheet.get("asset"), r.get("error")
+    assert (sheet["job"] == jid) is (stored == "done")
+    assert {s["id"]: s["status"] for s in r["stages"]}["character_sheet"] == "done"

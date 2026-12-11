@@ -242,7 +242,8 @@ function renderRunBar() {
   if (go) {
     const running = isRunning(r);
     go.classList.toggle('stop', running);
-    go.innerHTML = running ? `${ic('stop', 14)}<span class="bl">Durdur</span>` : `${ic('play', 14)}<span class="bl">Üretimi başlat</span>`;
+    const cont = r && r.plan && ['error', 'stopped'].includes(r.status);
+    go.innerHTML = running ? `${ic('stop', 14)}<span class="bl">Durdur</span>` : `${ic('play', 14)}<span class="bl">${cont ? 'Üretimi sürdür' : 'Üretimi başlat'}</span>`;
   }
   const rv = $('#reviseBtn'); if (rv) rv.disabled = !r || !r.plan;
 }
@@ -316,14 +317,16 @@ export async function filmGo() {
     return;
   }
   let run = r;
-  if (!run || !run.plan || ['done', 'error', 'stopped'].includes(run.status)) {
+  // error / stopped runs resume with the same plan (finished shots are kept); a new plan only via “Planı oluştur”
+  const resume = !!(run && run.plan && ['error', 'stopped'].includes(run.status));
+  if (!run || !run.plan || run.status === 'done') {
     run = await plan();
     if (!run) return;
   }
   try {
     const s = await api('api/film/start', { run_id: run.id });
     await setRun(s && s.id ? s : { ...run, status: 'running' });
-    toast('Üretim başladı · ' + (S.f.keys ? 'önce anahtar kareler' : 'doğrudan video çekimleri'));
+    toast(resume ? 'Üretim kaldığı yerden sürüyor · biten çekimler korunur' : 'Üretim başladı · ' + (S.f.keys ? 'önce anahtar kareler' : 'doğrudan video çekimleri'));
     schedule(true);
   } catch (e) { toast(e.message, true); }
 }

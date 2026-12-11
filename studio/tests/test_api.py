@@ -189,3 +189,105 @@ def test_projects_minimal(studio):
     assert next(p for p in items if p["id"] == pid)["name"] == "Dizi 2"
     code, items = studio.post("/api/projects", {"action": "delete", "id": pid})
     assert all(p["id"] != pid for p in items)
+
+
+def test_foreign_origin_and_non_json_are_refused(studio):
+    port = studio.url.rsplit(":", 1)[1]
+    code, err = studio.api("POST", "/api/projects", {"action": "create", "name": "x"},
+                           headers={"Origin": "https://evil.example"})
+    assert code == 403 and "reddedildi" in err["error"]
+    code, err = studio.api("POST", "/api/projects", {"action": "create", "name": "x"}, headers={"Origin": "null"})
+    assert code == 403
+    code, items = studio.api("POST", "/api/projects", {"action": "create", "name": "Aynı köken"},
+                             headers={"Origin": f"http://127.0.0.1:{port}"})
+    assert code == 200 and items[0]["name"] == "Aynı köken"
+    code, err = studio.api("POST", "/api/projects", {"action": "create", "name": "x"},
+                           headers={"Content-Type": "text/plain"})
+    assert code == 400 and "application/json" in err["error"]
+    code, _ = studio.api("POST", "/api/upload", raw=fake_comfy.png_bytes(),
+                         headers={"X-Filename": "u.png", "Content-Type": "image/png"})
+    assert code == 200  # uploads keep their own content type
+
+
+def test_config_ignores_server_paths(studio):
+    _, before = studio.get("/api/config")
+    code, _ = studio.post("/api/config", {"comfy_url": "http://evil:1", "skills_dir": "/etc", "comfy_dir": "/",
+                                          "comfy_input_dir": "/tmp/x", "guides": {"ref": "/etc/passwd"},
+                                          "image": {"spec_ph3": "/etc/passwd", "steps_h3image": 7}})
+    assert code == 200
+    _, after = studio.get("/api/config")
+    for k in ("comfy_url", "skills_dir", "comfy_dir", "comfy_input_dir", "guides"):
+        assert after["config"][k] == before["config"][k]
+    assert after["config"]["image"]["spec_ph3"] == before["config"]["image"]["spec_ph3"]
+    assert after["config"]["image"]["steps_h3image"] == 7
+    studio.post("/api/config", {"image": {"steps_h3image": before["config"]["image"]["steps_h3image"]}})
+
+
+def test_rewriter_test_keeps_stored_key_on_its_endpoint(studio, monkeypatch):
+    import core
+    import rewriter
+    seen = []
+    monkeypatch.setattr(rewriter, "rewrite_openai", lambda conf, *a, **k: seen.append(dict(conf)) or "OK")
+    monkeypatch.setattr(rewriter, "http_json", lambda *a, **k: {"data": []})
+    cfg = core.load_config()
+    cfg["rewriter"]["openai"].update(api_key="SECRET-OA", base_url="http://stored.example/v1")
+    rewriter.test_rewriter(cfg, {"provider": "openai", "conf": {"base_url": "http://other.example/v1"}})
+    rewriter.test_rewriter(cfg, {"provider": "openai", "conf": {"base_url": "http://stored.example/v1"}})
+    assert seen[0]["api_key"] == "" and seen[1]["api_key"] == "SECRET-OA"
+
+
+def test_picture_alias_auto_aspect_and_unmentioned_refs(studio, fake):
+    img = studio.upload("portre.png", fake_comfy.png_bytes((96, 128)))
+    code, job = studio.post("/api/generate", {"mode": "ref", "prompt": "@Picture1 yürüyor", "tray": [{"id": img["id"]}],
+                                              "seconds": 5, "aspect": "auto", "resolution": "480P"})
+    assert code == 200, job
+    assert job["task"] == "Ref2VA" and "<Picture 1>" in job["final_prompt"]
+    assert (job["width"], job["height"]) == (480, 640)  # auto follows the first referenced picture
+    assert not job["warnings"]
+    code, job = studio.post("/api/generate", {"mode": "ref", "prompt": "bir kadın yürüyor", "seconds": 5,
+                                              "tray": [{"id": img["id"]}], "aspect": "auto", "resolution": "480P"})
+    assert code == 200, job
+    assert job["task"] == "T2VA" and any("anılmadı" in w for w in job["warnings"])
+    assert (job["width"], job["height"]) == (864, 480)  # nothing referenced: 16:9
+
+
+def _orphan(prompt_id="gone" + "0" * 28, status="queued", **extra):
+    import core
+    import time as _t
+    job = {"id": core.new_id(), "created": _t.time(), "status": status, "kind": "image", "parent": None,
+           "children": [], "project": None, "warnings": [], "mode": "image", "prompt_id": prompt_id,
+           "sampler_steps": {}, **extra}
+    core.add_job(job)
+    return job
+
+
+def test_job_unknown_to_comfy_fails_after_grace(studio, monkeypatch):
+    import core
+    import jobs
+    cfg = core.load_config()
+    job = _orphan()
+    jobs.refresh_jobs(cfg)
+    jobs.refresh_jobs(cfg)
+    assert core.get_job(job["id"])["status"] == "queued"  # two quick misses inside the grace are not enough
+    monkeypatch.setattr(jobs, "MISSING_GRACE", 0.0)
+    jobs.refresh_jobs(cfg)
+    j = core.get_job(job["id"])
+    assert j["status"] == "error" and j["error"] == jobs.MISSING_ERROR
+    with pytest.raises(RuntimeError, match="yeniden başladı"):
+        jobs.wait_job(cfg, job["id"], poll=0.01)
+
+
+@needs_ffmpeg
+def test_joining_jobs_resume_after_restart(studio, fake):
+    import core
+    import jobs
+    cfg = core.load_config()
+    ok = _orphan(status="joining", mode="ref", kind="video", width=128, height=72, seconds=1.5,
+                 video={"filename": "h3s_x_00001.mp4", "subfolder": "", "type": "output"},
+                 audio={"filename": "h3s_x_00001.flac", "subfolder": "", "type": "output"})
+    lost = _orphan(status="joining", mode="ref", kind="video")
+    jobs.resume_joining(cfg)
+    done = studio.wait_job(ok["id"])
+    assert done["status"] == "done", done
+    assert done["full_video"].endswith(".mp4")
+    assert core.get_job(lost["id"])["status"] == "error"

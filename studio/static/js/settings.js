@@ -84,8 +84,8 @@ function build() {
     <div class="srow"><div><div class="lbl">Veri klasörü</div><div class="sub">Sunucunun kullandığı klasör</div></div><span class="path">${ic('folder', 15)}${esc(d.dataDir)}</span></div>
     <div class="srow"><div><div class="lbl">Drive seçenekleri</div><div class="sub">Çıktıları, modelleri ve API anahtarlarını Drive'a kaydetmek Colab ① hücresinde seçilir; değişiklik bir sonraki başlatmada uygulanır.</div></div></div>
   </section>
-  <section class="ssec" id="s-conn"><h3>${ic('link', 17)}Bağlantı</h3><p>Studio, aynı Colab’daki ComfyUI sunucusuna bağlanır.</p>
-    <div class="fgrid"><div class="full"><div class="flab">ComfyUI adresi <span class="mono faint" id="connStat">${S.doctor ? (S.doctor.comfy ? 'bağlı' : 'bağlantı yok') : ''}</span></div><div class="rowc"><input class="inp mono" data-bind="set.comfy" value="${esc(d.comfy)}" spellcheck="false"><button type="button" class="btn btn-soft" id="testConn">Test et</button></div></div></div>
+  <section class="ssec" id="s-conn"><h3>${ic('link', 17)}Bağlantı</h3><p>Studio, aynı Colab’daki ComfyUI sunucusuna bağlanır. Adres güvenlik için yalnız sunucu tarafında (Colab hücresi / config.json) değiştirilir.</p>
+    <div class="fgrid"><div class="full"><div class="flab">ComfyUI adresi <span class="mono faint" id="connStat">${S.doctor ? (S.doctor.comfy ? 'bağlı' : 'bağlantı yok') : ''}</span></div><div class="rowc"><input class="inp mono" data-bind="set.comfy" value="${esc(d.comfy)}" spellcheck="false" readonly title="Adres sunucu tarafında ayarlanır (Colab hücresi / config.json / H3STUDIO_COMFY_URL)"><button type="button" class="btn btn-soft" id="testConn">Test et</button></div></div></div>
     <div class="conn-l"><a class="a-link" href="${esc((S.conf && S.conf.comfy_public_url) || d.comfy)}" target="_blank" rel="noopener" id="comfyLink">ComfyUI arayüzünü aç ${ic('ext', 14)}</a></div>
   </section>
   <section class="ssec" id="s-theme"><h3>${ic('sun', 17)}Görünüm</h3><p>Porselen (açık) ya da Grafit (koyu) tema. “Sistem” işletim sisteminin tercihini izler.</p>
@@ -112,7 +112,6 @@ async function save() {
   const d = S.set;
   const key = (v, has) => (v === '__CLEAR__' ? '__CLEAR__' : (v || '').trim());
   const payload = {
-    comfy_url: d.comfy.trim(),
     rewriter: {
       provider: d.provider, model: d.lmodel, mtp: d.mtp, max_length: +d.maxlen, thinking: !!d.think, temperature: +d.temp, top_p: +d.topp, image_side: +d.edge,
       gemini: { api_key: key(d.gkey), model: d.gmodel },

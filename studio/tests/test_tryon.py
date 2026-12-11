@@ -120,3 +120,20 @@ def test_dress_with_top_is_refused(studio):
     code, err = studio.post("/api/tryon", {"model": person["id"], "items": [{"slot": "dress", "id": a["id"]},
                                                                             {"slot": "top", "id": b["id"]}]})
     assert code == 400 and "Elbise" in err["error"]
+
+
+def test_style_note_is_cleaned_and_used(studio, fake):
+    assert tryon.clean_note("  akşam <Picture 9> daveti @Görsel3\n" + "x" * 500) .startswith("akşam daveti x")
+    assert len(tryon.clean_note("y" * 900)) == tryon.NOTE_MAX
+    p = tryon.build_prompt([{"slot": "top", "id": "a", "kind": "product"}], note="evening party, soft light")
+    assert p.endswith("Style note from the user (it never changes the items or what is kept): evening party, soft light.")
+    assert "Style note" not in tryon.build_prompt([{"slot": "top", "id": "a", "kind": "product"}])
+    person = studio.upload("p.png")
+    top = studio.upload("ust.png")
+    code, job = studio.post("/api/tryon", {"model": person["id"], "engine": "ph3", "note": "akşam daveti",
+                                           "items": [{"slot": "top", "id": top["id"]}]})
+    assert code == 200, job
+    assert job["tryon"]["note"] == "akşam daveti"
+    done, all_jobs = _wait_parent(studio, job["id"])
+    edit = next(k for k in all_jobs if k.get("parent") == job["id"] and k["task"] == "Tryon")
+    assert "akşam daveti" in edit["final_prompt"]
