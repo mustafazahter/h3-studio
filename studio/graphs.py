@@ -183,7 +183,7 @@ CUSTOM_NODES = {
     "ComfyUI-FASHN-VTON": {"url": "https://github.com/drphero/ComfyUI-FASHN-VTON", "group": "fashn"},
     "ComfyUI-Egregora-Audio-Super-Resolution": {
         "url": "https://github.com/lucasgattas/ComfyUI-Egregora-Audio-Super-Resolution", "group": "audio_post"},
-    "ComfyUI-H3-AudioRefine": {"url": "https://github.com/Adudeguyman/ComfyUI-H3-AudioRefine", "group": "audio_post"},
+    "ComfyUI-H3-AudioRefine": {"url": "https://github.com/Adudeguyman/ComfyUI-H3-AudioRefine", "group": "video"},
 }
 
 # ---------------------------------------------------------------------------------------------- constants
@@ -702,7 +702,7 @@ FEATURES = {
             "hint": "Colab ② hücresinde P_H3 işaretle"},
     "fashn": {"roles": [], "hint": "Colab ① hücresinde FASHN_VTON işaretle"},
     "audio_post": {"roles": [], "hint": "Colab ① hücresinde SES_IYILESTIRME işaretle"},
-    "audio_refine": {"roles": [], "hint": "Colab ① hücresinde SES_IYILESTIRME işaretle (H3 AudioRefine eklentisi)"},
+    "audio_refine": {"roles": [], "hint": "Colab ① hücresini yeniden çalıştır (H3 AudioRefine eklentisi her zaman kurulur)"},
     "rewriter_local": {"roles": ["rewriter"], "hint": "Colab ② hücresinde YEREL_PROMPT_IYILESTIRICI işaretle"},
 }
 

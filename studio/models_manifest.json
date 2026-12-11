@@ -675,7 +675,7 @@
   },
   "ComfyUI-H3-AudioRefine": {
    "url": "https://github.com/Adudeguyman/ComfyUI-H3-AudioRefine",
-   "group": "audio_post"
+   "group": "video"
   }
  }
 }
