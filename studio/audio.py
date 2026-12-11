@@ -27,11 +27,40 @@ def _run(cmd):
         raise FFmpegError("ffmpeg hatası: " + (e.stderr or b"").decode("utf-8", "replace")[-800:])
 
 
+def measure_loudness(src):
+    """(integrated LUFS, true peak dBTP) of a file's audio, via ffmpeg's loudnorm analysis pass."""
+    import json, re
+    exe = core.ffmpeg_exe()
+    if not exe:
+        raise FFmpegError("ffmpeg bulunamadı")
+    r = subprocess.run([exe, "-hide_banner", "-nostats", "-i", str(src), "-af", "loudnorm=print_format=json",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr)
+    if not m:
+        raise FFmpegError("ses seviyesi ölçülemedi")
+    d = json.loads(m.group(0))
+    return float(d["input_i"]), float(d["input_tp"])
+
+
+def gain_to(src, lufs, true_peak=-1.5):
+    """Plain gain (dB) that brings `src` to `lufs` without pushing its true peak over `true_peak`.
+    A constant gain never changes the spectrum: ffmpeg's one-pass dynamic loudnorm was measured on H3 output to
+    lift low-frequency hum from ~3% to ~38% of the energy and to overshoot 0 dBFS, so it is not used."""
+    try:
+        i, tp = measure_loudness(src)
+    except (FFmpegError, ValueError, KeyError):
+        return 0.0
+    if i == float("-inf") or i < -70:
+        return 0.0
+    return round(min(lufs - i, true_peak - tp), 2)
+
+
 def mux(video, audio, dest, bitrate="256k", lufs=None):
     """Final file: the video stream copied as is + the lossless audio encoded once to AAC.
-    lufs: loudness-normalise in the same pass (true peak -1.5 dBTP), so the raw model level (often ~-29 dB RMS,
-    sometimes clipping above 0 dBFS) never reaches the viewer. The FLAC beside it stays untouched."""
-    norm = ["-af", f"loudnorm=I={float(lufs)}:TP=-1.5:LRA=11"] if lufs is not None else []
+    lufs: bring the loudness up/down with one constant gain (see gain_to), in the same encode. The FLAC beside it
+    stays untouched."""
+    gain = gain_to(audio, lufs) if lufs is not None else 0.0
+    norm = ["-af", f"volume={gain}dB"] if gain else []
     _run(["-i", str(video), "-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", *norm,
           "-c:a", "aac", "-b:a", bitrate, "-ar", str(AAC_RATE), "-ac", "2", "-movflags", "+faststart", str(dest)])
     return Path(dest)
@@ -106,9 +135,9 @@ def concat_video(parts, dest, width=None, height=None):
 
 
 def loudnorm(src, dest, lufs=-14.0):
-    """Single-pass EBU R128 normalisation to `lufs` (true peak -1.5 dB), still lossless."""
-    _run(["-i", str(src), "-af", f"loudnorm=I={float(lufs)}:TP=-1.5:LRA=11", "-ar", str(AAC_RATE), "-c:a", "flac",
-          str(dest)])
+    """Normalise to `lufs` with one constant gain (true peak kept under -1.5 dBTP), still lossless."""
+    gain = gain_to(src, float(lufs))
+    _run(["-i", str(src), "-af", f"volume={gain}dB", "-ar", str(AAC_RATE), "-c:a", "flac", str(dest)])
     return Path(dest)
 
 
