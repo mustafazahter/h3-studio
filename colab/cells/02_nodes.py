@@ -1,5 +1,5 @@
-#@title ① Eklentiler: H3 Studio'nun kullandığı ComfyUI eklentileri (ortak Drive klasörüne kurulur)
-#@markdown Hepsi PyTorch'a dokunmaz. Zaten kuruluysa yalnız güncellenir.
+#@title ① Eklentiler: H3 Studio'nun kullandığı ComfyUI eklentileri (yerel diske klonlanır, Drive'daki eklentilerin de eklenir)
+#@markdown Hepsi PyTorch'a dokunmaz. Her açılışta yerel diske hızlıca klonlanır; Drive'daki kendi eklentilerin de eklenir.
 #@markdown
 #@markdown **Video uzatma** (H3 Motion Context) ve **SelfLift** (Hızlı profil) her zaman kurulur.
 HIZLI_PROFIL_ANLAM_KOPRUSU = True  #@param {type:"boolean"}
@@ -39,6 +39,7 @@ for name, (url, wanted) in NODES.items():
         print('  ⚠️', name, 'indirilemedi:', type(e).__name__, '— ComfyUI Manager ile elle kurabilirsin')
 # T8 director skills are plain text files: keep them outside custom_nodes so they are not loaded as a node pack
 clone('https://github.com/T8mars/comfyui-minimax-h3-prompt-enhancer-T8', '/content/t8-enhancer')
+link_drive_nodes(skip=set(NODES))
 print('Eklenti bağımlılıkları kuruluyor…'); install_node_requirements()
 print('ffmpeg:', shutil.which('ffmpeg') or 'yok (video uzatma ve ses birleştirme çalışmaz)')
 print('✅ Eklentiler hazır')

@@ -101,16 +101,21 @@ if not (torch.version.cuda or '').startswith('13'):
 pip('-r', str(COMFY / 'requirements.txt'), 'huggingface_hub', 'hf_xet')
 if (COMFY / 'manager_requirements.txt').exists():
     pip('-r', str(COMFY / 'manager_requirements.txt'))
+# custom_nodes is a LOCAL folder: running git inside Google Drive hangs, so the packs H3 Studio needs are
+# cloned locally on every start (a few seconds). Your own packs in Drive'ım/ComfyUI/custom_nodes are linked in.
 cn = COMFY / 'custom_nodes'
-if cn.is_symlink() or not cn.exists():
-    cn.unlink(missing_ok=True)
-else:
-    # move ComfyUI's own example files into the Drive folder, then link the folder
-    for f in cn.iterdir():
-        if not (SHARED / 'custom_nodes' / f.name).exists():
-            shutil.move(str(f), str(SHARED / 'custom_nodes' / f.name))
-    shutil.rmtree(cn)
-cn.symlink_to(SHARED / 'custom_nodes', target_is_directory=True)
+if cn.is_symlink():
+    cn.unlink()
+cn.mkdir(exist_ok=True)
+
+def link_drive_nodes(skip=()):
+    """Link each pack from the Drive folder into custom_nodes, except the ones H3 Studio clones itself."""
+    linked = []
+    for d in sorted((SHARED / 'custom_nodes').iterdir()):
+        if d.is_dir() and not d.name.startswith(('.', '__')) and d.name not in skip and not (cn / d.name).exists():
+            (cn / d.name).symlink_to(d, target_is_directory=True); linked.append(d.name)
+    if linked:
+        print('  Drive eklentileri bağlandı:', ', '.join(linked))
 
 # Colab's proxy decodes %2F in URLs, which breaks opening/saving workflows (404). This tiny node answers the decoded paths.
 FIX = cn / 'colab_userdata_slash_fix'; FIX.mkdir(exist_ok=True)
