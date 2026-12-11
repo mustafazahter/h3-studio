@@ -242,7 +242,8 @@ def check_shotlist(plan, labels, total, dialogue=True):
                 fixes.append(f"Sahne {si}: {sec:g} sn → 5–15 aralığına çekildi")
                 sec = min(15.0, max(5.0, sec or 10.0))
             p["seconds"] = sec
-            bad = [r for r in p.get("refs") or [] if r not in labels]
+            p["refs"] = [r for r in p.get("refs") or [] if isinstance(r, str) and r.strip()]  # small planners emit [null]
+            bad = [r for r in p["refs"] if r not in labels]
             if bad:
                 errors.append(f"Sahne {si}: refs olmayan etiket kullanıyor {bad} (yalnız {labels})")
             p["refs"] = [r for r in p.get("refs") or [] if r in labels]
@@ -290,7 +291,8 @@ def check_default(plan, labels, total, dialogue=True):
             fixes.append(f"Bölüm {k}: {sec:g} sn → 5–15 aralığına çekildi")
             sec = min(15.0, max(5.0, sec or 8.0))
         seg["seconds"] = sec
-        bad = [r for r in seg.get("refs") or [] if r not in labels]
+        seg["refs"] = [r for r in seg.get("refs") or [] if isinstance(r, str) and r.strip()]
+        bad = [r for r in seg["refs"] if r not in labels]
         if bad:
             errors.append(f"Bölüm {k}: refs olmayan etiket kullanıyor {bad} (yalnız {labels})")
         seg["refs"] = [r for r in seg.get("refs") or [] if r in labels]
@@ -634,11 +636,18 @@ def fail_planning():
 
 
 def approve(cfg, b):
-    run_id, shot_id = b.get("run_id"), str(b.get("shot"))
+    run_id, shot = b.get("run_id"), b.get("shot")
     ok = bool(b.get("approve", True))
 
     def fn(r):
-        sh = next((s for s in r["shots"] if s["id"] == shot_id), None)
+        if shot is None:  # no shot given: every shot that already has a frame
+            framed = [s for s in r["shots"] if (s.get("frame") or {}).get("asset")]
+            if not framed:
+                raise UserError("Henüz onaylanacak kare yok")
+            for s in framed:
+                s["frame"]["approved"] = ok
+            return
+        sh = next((s for s in r["shots"] if s["id"] == str(shot)), None)
         if not sh or not sh.get("frame") or not sh["frame"].get("asset"):
             raise UserError("Bu çekimin henüz karesi yok")
         sh["frame"]["approved"] = ok
