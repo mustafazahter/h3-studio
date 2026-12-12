@@ -45,6 +45,7 @@ Set **Runtime → Change runtime type → L4 GPU**.
 | ② Modeller | Tick profiles. A disk check runs first, then 3 parallel downloads, then a table with sizes and minutes. `MODELLERI_DRIVE_YEDEKLE` (off by default) copies to/from `MyDrive/H3_models`. The list comes from `studio/models_manifest.json`. |
 | ③ Başlat | Starts ComfyUI and the studio, installs ComfyUI workflows, prints a feature report, shows two links. `CIKTILARI_DRIVE_KAYDET` (on) keeps outputs in `MyDrive/H3Studio`; `API_ANAHTARLARINI_DRIVE_KAYDET` (off) also stores API keys there. |
 | ③-b | Cloudflare tunnel when the browser's Google account differs from Colab's. No password, treat the URL as secret. |
+| ③-c | Optional **MCP** gateway + its own tunnel, so Claude Code / Claude Desktop can drive this session. Token-protected; prints the `claude mcp add` command. See [MCP.md](MCP.md). |
 | 🔍 Tanılama | GPU, memory, log tails, missing models and nodes. |
 
 After a disconnect: run ⓪, ①, ③ again (② is only needed on a fresh machine because models live on the runtime disk,

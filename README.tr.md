@@ -93,6 +93,14 @@ kıyafet önce izole edilebilir ("try-off"). Üst, alt ve elbise için **FASHN V
 en çok 15 sn'lik prompt'lara bölünür). Aşamalar: plan, karakter sayfası, ana kareler, storyboard onayı, planlar, sesle
 birleştirme. Çalışma durumu kaydedilir; çalışma zamanı kopsa devam edilir.
 
+## Claude'dan kullan (MCP)
+
+**③-c** hücresini çalıştırınca Colab oturumu uzak bir MCP sunucusu olur: Claude Code ya da Claude Desktop bu oturumda video
+ve görsel üretir, giydirme ve Film Ajanı'nı, ComfyUI iş akışlarını çalıştırır. Hücre hazır bir
+`claude mcp add --transport http h3-studio <adres>/mcp --header "Authorization: Bearer <anahtar>"` komutu yazar. Tünel
+yalnız anahtarla korunan küçük bir kapıya ulaşır, stüdyo arayüzüne asla. Araçlar, kurulum ve güvenlik modeli:
+[docs/tr/MCP.md](docs/tr/MCP.md).
+
 ## Lisanslar ve sınırlar
 
 - **MiniMax H3 / H3-Image Community License**: AB, Birleşik Krallık, Güney Kore ve ABD'de ayrı anlaşma olmadan kullanılamaz;

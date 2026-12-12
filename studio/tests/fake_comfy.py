@@ -193,6 +193,9 @@ class FakeComfy:
         self.chat_calls = []
         self.fail_next = None     # an error message for the next /prompt
         self.down = False
+        self.hold = False         # True: /prompt keeps prompts pending (in /queue, no history) until released
+        self.held = {}            # prompt_id -> graph, pending
+        self.interrupts = []      # /interrupt bodies
         self.httpd = None
 
     def install(self, roles=None):
@@ -242,7 +245,9 @@ class FakeComfy:
                     pid = u.path.rsplit("/", 1)[1]
                     return self._json({pid: fake.history[pid]} if pid in fake.history else {})
                 if u.path == "/queue":
-                    return self._json({"queue_running": [], "queue_pending": []})
+                    return self._json({"queue_running": [],
+                                       "queue_pending": [[n, pid, g, {}, []] for n, (pid, g) in
+                                                         enumerate(list(fake.held.items()))]})
                 if u.path == "/view":
                     q = dict(urllib.parse.parse_qsl(u.query))
                     name = q.get("filename", "")
@@ -274,8 +279,24 @@ class FakeComfy:
                     pid = uuid.uuid4().hex
                     fake.prompts[pid] = graph
                     fake.queued.append(graph)
-                    fake.history[pid] = fake.run(graph, pid)
+                    if fake.hold:
+                        fake.held[pid] = graph
+                    else:
+                        fake.history[pid] = fake.run(graph, pid)
                     return self._json({"prompt_id": pid, "number": len(fake.queued)})
+                if u.path == "/queue":
+                    for pid in payload.get("delete", []):
+                        fake.held.pop(pid, None)
+                    self.send_response(200)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if u.path == "/interrupt":
+                    fake.interrupts.append(payload)
+                    self.send_response(200)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if u.path == "/free":
                     return self._json({})
                 if u.path.endswith("/chat/completions"):

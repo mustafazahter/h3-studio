@@ -19,6 +19,8 @@ studio/                    the web app (served on port 8190)
   film.py                  Film Agent: templates, planner prompts, pipeline state machine
   tryon.py                 Virtual Try-On: prompt builder + image/video pipelines
   audio.py                 audio post-processing (ffmpeg mux, optional SR / denoise nodes)
+  comfy_workflows.py       run workflows/api graphs or a raw API graph with simple overrides (kind "workflow" jobs)
+  mcp_gateway.py           remote MCP server (Streamable HTTP) on its own port; see docs/MCP.md
   guides/                  rewriter system prompts (H3 video guides are downloaded in Colab; P-H3 / H3-Image specs, shotlist template)
   static/                  index.html, app.css, app.js (+ small modules if needed), img/
   tests/                   pytest tests against a fake ComfyUI (no GPU)
@@ -43,6 +45,8 @@ vendor/                    upstream Toybox + our earlier Colab cells, for refere
   `--output-directory <DATA>/output`). Shared Drive infra from `vendor/colab_common_setup.py` (custom nodes listed in
   `MyDrive/ComfyUI/custom_nodes.json`, cloned locally each start).
 - Studio on `127.0.0.1:8190`, opened through Colab's port proxy (`google.colab.output.serve_kernel_port_as_window`).
+- Optional MCP gateway on `127.0.0.1:8192` (cell ③-c, separate process, talks to the studio's HTTP API); its own
+  Cloudflare tunnel points only at 8192. Bearer token in `DATA/mcp_token`.
 - `H3STUDIO_DATA` = `MyDrive/H3Studio` when "Çıktıları Drive'a kaydet" is on (default **on**), else `/content/h3studio_data`.
   Holds `library/`, `outputs/`, `jobs.json`, `film/`, `stats.json`, `config.json`. Keys in `H3STUDIO_SECRETS`.
 - "Modelleri Drive'a yedekle ve oradan kullan" (default **off**): models are copied to/from `MyDrive/H3_models`.
@@ -158,6 +162,14 @@ New:
 - `POST /api/film/start` `{run_id}` (also resumes an `error` / `stopped` run, keeping finished shots) · `POST /api/film/approve` `{run_id, shot, approve: bool}` ·
   `POST /api/film/regen_frame` `{run_id, shot}` · `POST /api/film/revise` `{run_id, text}` · `POST /api/film/stop`
   · `GET /api/film/runs` · `GET /api/film/run?id=`.
+- `POST /api/jobs/cancel` `{id}` → drops a queued / running job (and a try-on's unfinished children) from ComfyUI's
+  queue, interrupts it when it is the one running, marks it `status: "error"`, `error: "İptal edildi"`,
+  `cancelled: true`. A job in `joining` cannot be cancelled.
+- `GET /api/workflows` → `[{name, title, note, inputs: {prompt_nodes, seed_nodes, images, videos, audios, nodes}}]`
+  for `workflows/api/*.json`. `POST /api/workflows/run` `{name | graph, prompt?, seed?, images?, videos?, audios?,
+  inputs?: {node_id: {input: value}}}` queues the graph as a `kind: "workflow"` job (outputs = every file it saves,
+  save prefixes become `H3Studio/<job id>`). Running raw graphs is more than the UI needs, so this endpoint answers 403
+  unless the request carries `Authorization: Bearer <MCP token>` (only the MCP gateway has it).
 - `GET /api/projects` · `POST /api/projects` (create / rename / delete): a project is a name + a library folder +
   the job ids and film runs made in it. Minimal.
 - `GET /api/llm/models?provider=openrouter[&refresh=1]` → `{"provider", "fetched", "cached", "stale"?, "models":
@@ -168,7 +180,18 @@ New:
   `image` in `input_modalities`. Offline: Turkish error, or the older list with `stale: true`.
 
 Job objects keep Toybox's fields (`id, created, status, mode, task, prompt, final_prompt, seed, width, height,
-stage, progress, eta, outputs …`) plus `kind` (`image|video|tryon|film_shot`), `parent`, `children`, `profile`.
+stage, progress, eta, outputs …`) plus `kind` (`image|video|tryon|film_shot|workflow`), `parent`, `children`, `profile`.
+
+## MCP gateway
+
+`studio/mcp_gateway.py` is a remote MCP server (Streamable HTTP, JSON-RPC 2.0, protocol 2025-06-18, plain JSON
+responses, no sessions, no SSE). It listens on its own port and serves only `POST /mcp` (GET / DELETE → 405),
+`GET /dl` (signed downloads) and `GET /healthz`; every other path is 404, so the tunnel never reaches the studio UI.
+Every `/mcp` call needs `Authorization: Bearer <token>` (random, `DATA/mcp_token`, compared with
+`hmac.compare_digest`). Download links are `/dl?p=<studio path>&e=<expiry>&s=<HMAC>` (1 h, key derived from the
+token) or the bearer token. Tools call the studio's own HTTP API, so the studio stays the only writer of
+`jobs.json` and film runs; long steps (prompt rewriter, film planning) run in background threads and hand back a
+`task_…` id. Tools, schemas and the security model: [MCP.md](MCP.md).
 
 ## Frontend
 

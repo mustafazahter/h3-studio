@@ -16,6 +16,8 @@ print('---- ComfyUI (hata satırları) ----')
 print(tail('/content/comfyui.log', 4000, ('error', 'Error', 'Traceback', 'out of memory', 'SelfLift timing', 'Prompt executed', 'IMPORT FAILED')))
 print('---- H3 Studio ----')
 print(tail('/content/h3studio.log', 3000))
+print('---- MCP kapısı (③-c) ----')
+print(tail('/content/h3studio_mcp.log', 1500))
 print('---- Doctor (eksik model / eklenti) ----')
 try:
     d = json.load(urllib.request.urlopen('http://127.0.0.1:8190/api/doctor', timeout=20))

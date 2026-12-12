@@ -45,6 +45,7 @@ Drive'dan açmanı söyler). Defteri `main`'den yenilemek için istediğin zaman
 | ② Modeller | Profilleri işaretle. Önce disk kontrolü, sonra 3 paralel indirme, sonra boyut ve dakikalı tablo. `MODELLERI_DRIVE_YEDEKLE` (varsayılan kapalı) `Drive'ım/H3_models` ile kopyalar. Liste `studio/models_manifest.json`'dan gelir. |
 | ③ Başlat | ComfyUI ve Studio'yu açar, ComfyUI iş akışlarını kurar, özellik raporu yazar, iki bağlantı gösterir. `CIKTILARI_DRIVE_KAYDET` (açık) çıktıları `Drive'ım/H3Studio`'da tutar; `API_ANAHTARLARINI_DRIVE_KAYDET` (kapalı) API anahtarlarını da oraya yazar. |
 | ③-b | Tarayıcının Google hesabı Colab'dan farklıysa Cloudflare tüneli. Şifresiz, adresi gizli tut. |
+| ③-c | İsteğe bağlı **MCP** kapısı ve kendi tüneli: Claude Code / Claude Desktop bu oturumu kullanır. Anahtarlıdır; `claude mcp add` komutunu yazdırır. Bkz. [MCP.md](MCP.md). |
 | 🔍 Tanılama | GPU, bellek, kayıt sonları, eksik model ve eklentiler. |
 
 Bağlantı koparsa: ⓪, ①, ③'ü tekrar çalıştır (② yalnız yeni makinede gerekir; modeller çalışma zamanı diskinde durur,

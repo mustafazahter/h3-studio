@@ -244,6 +244,8 @@ def _set_stage(job_id, stage_id, status):
 def _child(cfg, parent_id, key, make):
     """Run (or resume) one child job keyed by `key`; returns the finished child job."""
     parent = core.get_job(parent_id)
+    if parent.get("cancelled"):  # jobs.cancel_job marked it: queue nothing new
+        raise RuntimeError(jobs.CANCELLED_ERROR)
     child_id = parent.get("step_jobs", {}).get(key)
     child = core.get_job(child_id) if child_id else None
     if child is None or child["status"] == "error":

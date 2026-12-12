@@ -11,6 +11,7 @@ Hücreleri **yukarıdan aşağıya** çalıştır. Çalışma zamanı: **L4 GPU*
 | ② Modeller | Seçtiğin profillerin modellerini indirir (disk kontrolü, tablo, süre) |
 | ③ Başlat | ComfyUI + H3 Studio'yu açar, iş akışlarını ComfyUI menüsüne koyar |
 | ③-b | Google hesabı farklıysa Cloudflare bağlantısı (şifresiz, dikkat) |
+| ③-c | İsteğe bağlı **MCP**: Claude Code / Claude Desktop bu Colab'da video, görsel, giydirme, film ve iş akışı çalıştırır (anahtarlı) |
 | 🔍 Tanılama | Bir şey çalışmazsa: GPU, kayıtlar, eksik model/eklenti raporu |
 
 **Colab sırları** (sol menü 🔑 → "Notebook erişimi" açık):

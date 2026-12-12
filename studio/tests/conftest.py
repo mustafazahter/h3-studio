@@ -89,6 +89,8 @@ def reset(request, fake):
     fake.install()
     fake.fail_next = None
     fake.down = False
+    fake.hold = False
+    fake.held.clear()
     fake.textgen_reply = lambda graph: "A refined prompt."
     fake.chat_reply = lambda payload: "OK"
     fake.chat_calls.clear()

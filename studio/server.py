@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import audio  # noqa: E402
+import comfy_workflows  # noqa: E402
 import core  # noqa: E402
 import film  # noqa: E402
 import graphs  # noqa: E402
@@ -198,6 +199,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(film.load_run(self.query().get("id", "")))
             if p == "/api/projects":
                 return self.send_json(core.projects())
+            if p == "/api/workflows":
+                return self.send_json(comfy_workflows.list_workflows())
             return self.send_json({"error": "Bulunamadı"}, 404)
         except UserError as e:
             return self.send_json({"error": str(e)}, 400)
@@ -244,6 +247,15 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/jobs/delete":
                 jobs.delete_job(b["id"])
                 return self.send_json({"ok": True})
+            if p == "/api/jobs/cancel":
+                return self.send_json(jobs.cancel_job(cfg, b["id"]))
+            if p == "/api/workflows/run":
+                # Raw ComfyUI graphs are more power than the UI needs: only the MCP gateway (it holds the MCP token)
+                # may run them, so a tunnel to this port without a password cannot.
+                import mcp_gateway
+                if not mcp_gateway.token_ok(mcp_gateway.bearer(self.headers)):
+                    return self.send_json({"error": "Bu işlem yalnız MCP bağlantısıyla yapılabilir"}, 403)
+                return self.send_json(comfy_workflows.run(cfg, b))
             if p == "/api/config":
                 core.save_config(b)
                 return self.send_json({"ok": True, "config": core.public_config(core.load_config())})

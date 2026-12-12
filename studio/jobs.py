@@ -10,6 +10,7 @@ import struct
 import threading
 import time
 import urllib.parse
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -27,13 +28,15 @@ STAGE_LABELS = {
     "rewrite": "Prompt hazırlanıyor", "children": "Alt işler sürüyor", "done": "Tamam", "error": "Hata",
 }
 TASK_LABELS = {"Ref2VA": "Ref2VA", "I2VA": "I2VA", "FL2VA": "FL2VA", "L2VA": "L2VA", "T2VA": "T2VA",
-               "Edit": "Düzenle", "T2I": "T2I", "I2I": "Görselden görsel", "Tryon": "Giydirme", "Tryoff": "Ayıklama"}
+               "Edit": "Düzenle", "T2I": "T2I", "I2I": "Görselden görsel", "Tryon": "Giydirme", "Tryoff": "Ayıklama",
+               "Workflow": "İş akışı"}
 PENDING = ("queued", "running", "joining")
 POLL_SECONDS = 3.0  # how often child-job waiters re-check (tests lower it)
 # A queued prompt ComfyUI no longer knows (not in /queue, not in /history: ComfyUI restarted) fails after it was
 # missing on two refreshes at least MISSING_GRACE seconds apart (guards the moment between queue and history).
 MISSING_GRACE = 10.0
 MISSING_ERROR = "ComfyUI yeniden başladı; işi tekrar başlat"
+CANCELLED_ERROR = "İptal edildi"
 
 
 # ---------------------------------------------------------------- progress monitor (stdlib websocket)
@@ -180,6 +183,8 @@ def plan_steps(job):
     """[(node, steps, stat_key, stage)] in execution order."""
     out = []
     kind = job.get("kind")
+    if kind == "workflow":  # a ComfyUI workflow run as is: every sampler counts, generic pace
+        return [(node, int(n), "workflow", "sample") for node, n in (job.get("sampler_steps") or {}).items()]
     if kind in ("image", "tryoff") or job.get("mode") == "image":
         eng = job.get("engine", "h3image")
         for node, n in (job.get("sampler_steps") or {}).items():
@@ -200,7 +205,7 @@ def plan_steps(job):
 
 def estimate(job, st, stats):
     """(stage, percent, eta seconds)."""
-    image = job.get("mode") == "image"
+    image = job.get("mode") in ("image", "workflow")
     lin, att = (1.0, 1.0) if image else work_scale(job)
     plan = plan_steps(job)
     pre = (stats["img_pre"] if image else stats["pre"] * lin)
@@ -434,6 +439,22 @@ def queue_fashn_job(cfg, *, person, garments, seed=None, req=None, parent=None):
     return job
 
 
+def queue_workflow(cfg, wf, *, job_id, name, prompt="", req=None, extra=None):
+    """Queue a ComfyUI API graph as it is (studio/comfy_workflows.py applies the overrides first)."""
+    job = _common(req or {}, "workflow", None)
+    job["id"] = job_id
+    steps = {nid: n["inputs"]["steps"] for nid, n in wf.items()
+             if isinstance(n.get("inputs", {}).get("steps"), int) and not isinstance(n["inputs"]["steps"], bool)}
+    prompt_id = queue(cfg, wf)
+    job.update({"prompt_id": prompt_id, "mode": "workflow", "task": "Workflow", "task_label": TASK_LABELS["Workflow"],
+                "workflow": name, "prompt": prompt, "final_prompt": "", "seed": None, "width": 0, "height": 0,
+                "sampler_steps": steps})
+    job.update(extra or {})
+    core.add_job(job)
+    core.attach_to_project(job["project"], job=job["id"])
+    return job
+
+
 # ---------------------------------------------------------------- results
 
 def saved_file(entry, node, exts, keys=("images", "gifs", "videos", "video", "audio")):
@@ -460,8 +481,25 @@ def saved_image(entry):
     return saved_file(entry, graphs.IMAGE_SAVE, (".png", ".jpg", ".jpeg", ".webp"), keys=("images",))
 
 
+def saved_files(entry):
+    """Every output file of a history entry (images, videos, audio), in node order, without duplicates."""
+    out, seen = [], set()
+    for node_out in (entry.get("outputs") or {}).values():
+        for key in ("images", "gifs", "videos", "video", "audio", "audios"):
+            for f in node_out.get(key, []) or []:
+                if isinstance(f, dict) and f.get("filename") and f.get("type", "output") == "output":
+                    k = (f.get("subfolder", ""), f["filename"])
+                    if k not in seen:
+                        seen.add(k)
+                        out.append({"filename": f["filename"], "subfolder": f.get("subfolder", ""), "type": "output"})
+    return out
+
+
 def outputs_of(job):
     out = []
+    for f in job.get("files") or []:  # workflow jobs: whatever the graph saved
+        kind = core.kind_of(f["filename"]) or "file"
+        out.append({"kind": kind, "url": core.view_url(f), "name": f["filename"]})
     if job.get("full_video"):
         out.append({"kind": "video", "url": "/outputs/" + job["full_video"], "name": job["full_video"]})
     elif job.get("video"):
@@ -592,6 +630,11 @@ def _refresh_jobs(cfg):
                     st = MONITOR.snapshot(job["prompt_id"])
                     if entry.get("status", {}).get("status_str") == "error":
                         upd = {"status": "error", "error": core.execution_error(entry), "finished": time.time()}
+                    elif job.get("kind") == "workflow":
+                        files = saved_files(entry)
+                        upd = {"files": files, "finished": time.time(), "status": "done"}
+                        if not files:
+                            upd["warnings"] = list(job.get("warnings") or []) + ["İş akışı bir dosya kaydetmedi"]
                     elif job.get("mode") == "image":
                         learn(job, st)
                         img = saved_image(entry)
@@ -673,6 +716,49 @@ def wait_job(cfg, job_id, cancel=None, poll=None):
         if job["status"] == "done":
             return job
         time.sleep(poll or POLL_SECONDS)
+
+
+def _comfy_post(cfg, path, payload):
+    """POST to ComfyUI ignoring the reply body (/queue delete and /interrupt answer with an empty body)."""
+    req = urllib.request.Request(cfg["comfy_url"].rstrip("/") + path, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        r.read()
+
+
+def cancel_job(cfg, job_id):
+    """Cancel a queued / running job and its unfinished children: drop the prompt from ComfyUI's queue, interrupt it
+    when it is the one running, and mark the job "error" with CANCELLED_ERROR (cancelled: true)."""
+    with REFRESH_LOCK:
+        job = core.get_job(job_id)
+        if not job:
+            raise UserError("İş bulunamadı")
+        if job["status"] in ("done", "error"):
+            return job
+        if job["status"] == "joining":
+            raise UserError("İş bitmek üzere (ses birleştiriliyor); artık iptal edilemez")
+        targets = [job] + [c for c in (core.get_job(cid) for cid in job.get("children", []))
+                           if c and c["status"] in ("queued", "running")]
+        try:
+            q = core.comfy(cfg, "/queue", timeout=10)
+            running = {item[1] for item in q.get("queue_running", [])}
+        except Exception:
+            running = set()
+        now = time.time()
+        for j in targets:
+            pid = j.get("prompt_id")
+            if pid:
+                try:
+                    _comfy_post(cfg, "/queue", {"delete": [pid]})
+                except Exception:
+                    pass
+                if pid in running:
+                    try:
+                        _comfy_post(cfg, "/interrupt", {"prompt_id": pid})
+                    except Exception:
+                        pass
+            core.update_job(j["id"], status="error", error=CANCELLED_ERROR, cancelled=True, finished=now)
+        return core.get_job(job_id)
 
 
 def delete_job(job_id):

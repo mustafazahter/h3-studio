@@ -93,6 +93,14 @@ Templates **default** (Toybox behaviour, up to 60 s) and **shotlist** (director'
 prefix and numbered scenes split into prompts of 15 s or less). Stages: plan, character sheet, keyframes, storyboard
 approval, shots, join with audio; run state is saved so a dropped runtime can resume.
 
+## Use it from Claude (MCP)
+
+Run cell **③-c** and the Colab session becomes a remote MCP server: Claude Code or Claude Desktop can generate videos
+and pictures, run try-on and the Film Agent, and run ComfyUI workflows in it. The cell prints a ready
+`claude mcp add --transport http h3-studio <url>/mcp --header "Authorization: Bearer <token>"` command. The tunnel reaches
+only a small token-protected gateway, never the studio UI. Tools, setup and the security model:
+[docs/MCP.md](docs/MCP.md).
+
 ## Licenses and limits
 
 - **MiniMax H3 / H3-Image Community License**: not allowed in the EU, UK, South Korea and USA without a separate

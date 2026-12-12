@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CELLS = ['00_intro.md', '01_setup.py', '02_nodes.py', '03_models.py', '04_start.py', '05_tunnel.py', '06_diag.py']
+CELLS = ['00_intro.md', '01_setup.py', '02_nodes.py', '03_models.py', '04_start.py', '05_tunnel.py', '05_mcp.py', '06_diag.py']
 OUT = HERE / 'H3_Studio.ipynb'
 
 
