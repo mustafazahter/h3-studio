@@ -160,6 +160,12 @@ New:
   · `GET /api/film/runs` · `GET /api/film/run?id=`.
 - `GET /api/projects` · `POST /api/projects` (create / rename / delete): a project is a name + a library folder +
   the job ids and film runs made in it. Minimal.
+- `GET /api/llm/models?provider=openrouter[&refresh=1]` → `{"provider", "fetched", "cached", "stale"?, "models":
+  [{"id", "name", "context_length", "prompt", "completion", "vision"}]}`. The server fetches
+  `https://openrouter.ai/api/v1/models` (public; the stored OpenAI-compatible key is sent as Bearer only when its
+  stored base URL is OpenRouter, and never returned), keeps it in memory for 10 min (`rewriter.MODELS_TTL`), drops
+  models without text output and converts prices to USD per 1M tokens (`0` = free, `null` = unknown). `vision` =
+  `image` in `input_modalities`. Offline: Turkish error, or the older list with `stale: true`.
 
 Job objects keep Toybox's fields (`id, created, status, mode, task, prompt, final_prompt, seed, width, height,
 stage, progress, eta, outputs …`) plus `kind` (`image|video|tryon|film_shot`), `parent`, `children`, `profile`.
@@ -178,6 +184,13 @@ to the API above; features reported missing by `/api/doctor` are shown disabled 
 (license requirement) in the footer/status bar. Clicking any image or video opens it large in a lightbox (fit to
 viewport, video with controls + sound, prev/next with arrows, Esc to close, info strip and card actions).
 Left and right panels are collapsible (handle + `[` / `]` shortcuts), state remembered in localStorage.
+Ayarlar → "OpenAI uyumlu uç nokta": when the base URL's host is `openrouter.ai`, the Model field gets a searchable
+picker under it (`settings.js`, loaded from `/api/llm/models` as soon as the panel shows): multi-word search over
+id + name, sort Ad / Fiyat, "Yalnız görsel destekli" (default on; the rewriter sends pictures), rows with id, a
+"görsel" tag, context length and "$0,15 / $0,60 · 1M" prices (Turkish decimal comma, "ücretsiz"); arrow keys +
+Enter or a click set the model, and the chosen model's price shows next to the Model label. Other endpoints keep
+the plain field with the "Doğrula" datalist. The Film Ajanı planner has no model field of its own: it uses the
+rewriter's model unless `agent.openai_model` / `agent.gemini_model` is set in config.json.
 
 ## Licenses (shown in README)
 

@@ -1,4 +1,5 @@
 """HTTP API against the fake ComfyUI: doctor, generate (every video profile, pictures), rewrite routing, config."""
+import json
 import shutil
 
 import pytest
@@ -291,3 +292,68 @@ def test_joining_jobs_resume_after_restart(studio, fake):
     assert done["status"] == "done", done
     assert done["full_video"].endswith(".mp4")
     assert core.get_job(lost["id"])["status"] == "error"
+
+
+OPENROUTER_SAMPLE = {"data": [
+    {"id": "qwen/qwen3-vl-32b-instruct", "name": "Qwen: Qwen3 VL 32B Instruct", "context_length": 262144,
+     "pricing": {"prompt": "0.00000015", "completion": "0.0000006"},
+     "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]}},
+    {"id": "meta-llama/llama-3.3-70b-instruct:free", "name": "Llama 3.3 70B (free)", "context_length": 65536,
+     "pricing": {"prompt": "0", "completion": "0"},
+     "architecture": {"input_modalities": ["text"], "output_modalities": ["text"]}},
+    {"id": "openrouter/auto", "name": "Auto Router", "context_length": 2000000,
+     "pricing": {"prompt": "-1", "completion": "-1"},
+     "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]}},
+    {"id": "black-forest-labs/painter", "name": "Image only", "pricing": {"prompt": "0.000001"},
+     "architecture": {"input_modalities": ["text"], "output_modalities": ["image"]}},
+]}
+
+
+def test_openrouter_models_prices_vision_and_cache(studio, monkeypatch):
+    import core
+    import rewriter
+    calls = []
+    monkeypatch.setattr(rewriter, "_models_cache", {})
+    monkeypatch.setattr(rewriter, "http_json", lambda url, *a, **k: calls.append((url, k.get("headers"))) or OPENROUTER_SAMPLE)
+    code, r = studio.get("/api/llm/models?provider=openrouter")
+    assert code == 200, r
+    assert calls[0][0] == "https://openrouter.ai/api/v1/models"
+    by = {m["id"]: m for m in r["models"]}
+    assert "black-forest-labs/painter" not in by  # no text output: useless as a rewriter
+    q = by["qwen/qwen3-vl-32b-instruct"]
+    assert q["prompt"] == pytest.approx(0.15) and q["completion"] == pytest.approx(0.6)
+    assert q["vision"] is True and q["context_length"] == 262144 and q["name"].startswith("Qwen")
+    free = by["meta-llama/llama-3.3-70b-instruct:free"]
+    assert free["prompt"] == 0 and free["completion"] == 0 and free["vision"] is False
+    assert by["openrouter/auto"]["prompt"] is None and by["openrouter/auto"]["completion"] is None
+    assert r["cached"] is False
+    code, r2 = studio.get("/api/llm/models?provider=openrouter")
+    assert code == 200 and r2["cached"] is True and len(calls) == 1  # served from memory
+    monkeypatch.setattr(rewriter, "MODELS_TTL", 0)
+    studio.get("/api/llm/models?provider=openrouter")
+    assert len(calls) == 2  # expired: fetched again
+    # the stored key goes only to OpenRouter, as a Bearer header, and never back to the browser
+    cfg = core.load_config()
+    cfg["rewriter"]["openai"].update(api_key="SECRET-OR", base_url="https://openrouter.ai/api/v1")
+    out = rewriter.llm_models(cfg, "openrouter", refresh=True)
+    assert calls[-1][1] == {"Authorization": "Bearer SECRET-OR"} and "SECRET-OR" not in json.dumps(out)
+    cfg["rewriter"]["openai"]["base_url"] = "https://api.openai.com/v1"
+    rewriter.llm_models(cfg, "openrouter", refresh=True)
+    assert calls[-1][1] == {}
+
+
+def test_openrouter_models_offline_and_bad_provider(studio, monkeypatch):
+    import rewriter
+
+    def down(*a, **k):
+        raise RuntimeError("Uç noktaya bağlanılamadı: timed out")
+    monkeypatch.setattr(rewriter, "_models_cache", {})
+    monkeypatch.setattr(rewriter, "http_json", down)
+    code, err = studio.get("/api/llm/models?provider=openrouter")
+    assert code == 400 and "OpenRouter model listesi alınamadı" in err["error"]
+    code, err = studio.get("/api/llm/models?provider=gemini")
+    assert code == 400 and "yalnız OpenRouter" in err["error"]
+    # an expired list is still served when the refresh fails
+    rewriter._models_cache["openrouter"] = {"t": 0, "models": [{"id": "x/y"}]}
+    code, r = studio.get("/api/llm/models?provider=openrouter")
+    assert code == 200 and r["stale"] is True and r["models"] == [{"id": "x/y"}]

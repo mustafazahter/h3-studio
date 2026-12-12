@@ -17,6 +17,122 @@ const loraLabel = n => String(n || '').replace(/\.safetensors$/i, '').replace(/_
 const OA_PRESETS = [['OpenAI', 'https://api.openai.com/v1'], ['OpenRouter', 'https://openrouter.ai/api/v1'], ['LM Studio', 'http://localhost:1234/v1'], ['vLLM', 'http://localhost:8000/v1']];
 let geminiModels = [], openaiModels = [];
 
+/* ---------- OpenRouter model picker (Model field of the OpenAI-compatible panel) ----------
+   The catalogue comes from GET api/llm/models (fetched and cached by the server; no key reaches the browser). */
+const OR = { models: null, loading: null, err: '', act: -1, rows: [] };
+const nf2 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nf3 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const nf1 = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+const PRICE_TITLE = 'Giriş / çıkış fiyatı, 1M token başına (USD)';
+export function isOpenRouter(url) {
+  try { const h = new URL(String(url || '').trim()).hostname.toLowerCase(); return h === 'openrouter.ai' || h.endsWith('.openrouter.ai'); } catch (_) { return false; }
+}
+const usd = v => (v == null ? '?' : '$' + (v > 0 && v < 0.1 ? nf3 : nf2).format(v));
+export function priceText(m) {
+  if (m.prompt === 0 && m.completion === 0) return 'ücretsiz';
+  if (m.prompt == null && m.completion == null) return 'fiyat bilinmiyor';
+  return `${usd(m.prompt)} / ${usd(m.completion)} · 1M`;
+}
+const ctxText = n => (!n ? '' : n >= 1e6 ? `${nf1.format(n / 1e6)}M` : `${Math.round(n / 1000)}K`);
+const priceKey = m => (m.prompt == null && m.completion == null ? Infinity : (m.prompt || 0) + (m.completion || 0));
+function orOpts() {
+  if (!S.orp) S.orp = { q: '', sort: store.get('h3s-or-sort', 'name') === 'price' ? 'price' : 'name', vision: store.get('h3s-or-vision', true) !== false };
+  return S.orp;
+}
+function orFiltered() {
+  const o = orOpts();
+  const words = o.q.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean);
+  const list = (OR.models || []).filter(m => (!o.vision || m.vision) &&
+    words.every(w => `${m.id} ${m.name}`.toLocaleLowerCase('tr').includes(w)));
+  return list.sort(o.sort === 'price' ? (a, b) => priceKey(a) - priceKey(b) || a.id.localeCompare(b.id) : (a, b) => a.id.localeCompare(b.id));
+}
+function orPicker() {
+  const o = orOpts();
+  return `<div class="full orp" id="orPick" hidden>
+    <div class="orp-bar"><input class="inp" id="orQ" type="search" role="combobox" aria-expanded="true" aria-controls="orList" aria-autocomplete="list" aria-label="OpenRouter modellerinde ara" placeholder="Model ara — ad ya da kimlik" value="${esc(o.q)}" autocomplete="off" spellcheck="false">
+      ${seg('orp.sort', [{ v: 'name', l: 'Ad' }, { v: 'price', l: 'Fiyat' }], o.sort, 'sm orp-sort')}</div>
+    <div class="orp-opts"><label class="orp-vis">${sw('orp.vision', o.vision, '', 'Yalnız görsel destekli')}<span>Yalnız görsel destekli</span></label><span class="orp-n mono faint" id="orCount"></span></div>
+    <div class="orp-list" id="orList" role="listbox" aria-label="OpenRouter modelleri"></div>
+  </div>`;
+}
+function renderOR() {
+  const list = $('#orList');
+  if (!list) return;
+  const cnt = $('#orCount');
+  if (OR.loading && !OR.models) {
+    list.innerHTML = `<div class="orp-msg busy">${ic('spinner', 13)}Model listesi yükleniyor…</div>`;
+    cnt.textContent = '';
+    return;
+  }
+  if (OR.err && !OR.models) {
+    list.innerHTML = `<div class="orp-msg bad">${ic('warn', 13)}<span>${esc(OR.err)}</span><button type="button" class="btn btn-soft" data-or-retry>Tekrar dene</button></div>`;
+    cnt.textContent = '';
+    return;
+  }
+  OR.rows = orFiltered();
+  const cur = (S.set && S.set.oamodel || '').trim();
+  OR.act = OR.rows.findIndex(m => m.id === cur);
+  cnt.textContent = `${OR.rows.length} / ${(OR.models || []).length} model · giriş / çıkış, 1M token`;
+  list.innerHTML = OR.rows.length ? OR.rows.map((m, i) => {
+    const ctx = ctxText(m.context_length);
+    const pt = priceText(m);
+    return `<div class="orm ${i === OR.act ? 'act' : ''}" role="option" id="orm-${i}" data-i="${i}" aria-selected="${m.id === cur}">
+      <div class="orm-m"><div class="orm-id mono"><b>${esc(m.id)}</b>${m.vision ? '<span class="tag steel">görsel</span>' : ''}</div><div class="orm-n">${esc(m.name)}${ctx ? ` · ${ctx} bağlam` : ''}</div></div>
+      <div class="orm-p mono ${pt === 'ücretsiz' ? 'free' : ''}" title="${PRICE_TITLE}">${pt}</div></div>`;
+  }).join('') : `<div class="orp-msg">${ic('info', 13)}Eşleşen model yok${orOpts().vision ? ' — “Yalnız görsel destekli” kapatılabilir' : ''}</div>`;
+  setActive(OR.act, false);
+}
+function setActive(i, scroll = true) {
+  const list = $('#orList');
+  if (!list || !OR.rows.length) return;
+  OR.act = Math.max(0, Math.min(OR.rows.length - 1, i));
+  if (i < 0) OR.act = -1;
+  list.querySelectorAll('.orm').forEach(r => r.classList.toggle('act', +r.dataset.i === OR.act));
+  const q = $('#orQ');
+  if (OR.act >= 0) { q && q.setAttribute('aria-activedescendant', `orm-${OR.act}`); if (scroll) $(`#orm-${OR.act}`).scrollIntoView({ block: 'nearest' }); }
+  else if (q) q.removeAttribute('aria-activedescendant');
+}
+function updatePrice() {
+  const el = $('#oaPrice');
+  if (!el) return;
+  const id = (S.set.oamodel || '').trim();
+  const m = isOpenRouter(S.set.oaurl) && OR.models ? OR.models.find(x => x.id === id) : null;
+  el.textContent = m ? priceText(m) + (m.vision ? '' : ' · görsel yok') : '';
+  el.title = m ? PRICE_TITLE : '';
+}
+function pickModel(i) {
+  const m = OR.rows[i];
+  if (!m) return;
+  S.set.oamodel = m.id;
+  const inp = $('[data-bind="set.oamodel"]');
+  if (inp) inp.value = m.id;
+  const list = $('#orList');
+  list.querySelectorAll('.orm').forEach(r => r.setAttribute('aria-selected', +r.dataset.i === i));
+  setActive(i, false);
+  updatePrice();
+}
+function loadOR(force = false) {
+  if (OR.loading || (OR.models && !force)) { renderOR(); updatePrice(); return; }
+  OR.err = '';
+  if (force) OR.models = null;
+  OR.loading = api('api/llm/models?provider=openrouter' + (force ? '&refresh=1' : ''))
+    .then(r => { OR.models = (r && r.models) || []; })
+    .catch(e => { OR.err = e.message; })
+    .finally(() => { OR.loading = null; renderOR(); updatePrice(); });
+  renderOR();
+}
+// Show the picker when the endpoint is OpenRouter; other endpoints keep the plain field + Doğrula datalist.
+function syncOR() {
+  const box = $('#orPick');
+  if (!box || !S.set) return;
+  const on = isOpenRouter(S.set.oaurl);
+  box.hidden = !on;
+  const inp = $('[data-bind="set.oamodel"]');
+  if (inp) { if (on) inp.removeAttribute('list'); else inp.setAttribute('list', 'oaModels'); }
+  if (on && S.set.provider === 'openai') loadOR();
+  else updatePrice();
+}
+
 function loraGroups() {
   const nodes = S.conf && Array.isArray(S.conf.lora_nodes) && S.conf.lora_nodes.length ? S.conf.lora_nodes : DEFAULT_LORAS;
   return ['drama', 'action'].map(g => ({ id: g, title: LORA_GROUP[g][0], note: LORA_GROUP[g][1],
@@ -68,7 +184,8 @@ function build() {
     <div class="ppanel ${d.provider === 'openai' ? 'on' : ''}" data-pp="openai"><div class="fgrid">
       <div class="full"><div class="flab">Uç nokta URL</div><input class="inp mono" data-bind="set.oaurl" value="${esc(d.oaurl)}" placeholder="https://…/v1" spellcheck="false"><div class="chips oa-pre">${OA_PRESETS.map(([n, u]) => `<button type="button" class="chip single ${d.oaurl === u ? 'on' : ''}" data-url="${u}"><span class="led"></span>${n}</button>`).join('')}</div></div>
       <div><div class="flab">API anahtarı <span class="mono faint">${d.oahas ? 'kayıtlı' : ''}</span></div><div class="rowc"><input class="inp mono" type="password" data-bind="set.oakey" placeholder="${d.oahas ? '•••••••• (kayıtlı)' : 'sk-…'}" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-soft" data-clearkey="openai">Temizle</button></div></div>
-      <div><div class="flab">Model</div><input class="inp mono" data-bind="set.oamodel" value="${esc(d.oamodel)}" placeholder="qwen/qwen3-vl-32b-instruct" spellcheck="false" list="oaModels"><datalist id="oaModels">${openaiModels.map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
+      <div><div class="flab">Model <span class="mono faint" id="oaPrice"></span></div><input class="inp mono" data-bind="set.oamodel" value="${esc(d.oamodel)}" placeholder="qwen/qwen3-vl-32b-instruct" spellcheck="false" list="oaModels" aria-label="Model"><datalist id="oaModels">${openaiModels.map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
+      ${orPicker()}
     </div><div class="verify"><button type="button" class="btn btn-ink" data-verify="openai">Doğrula</button><span class="vstat" data-vstat="openai"></span></div></div>
     <div class="shared">
       <div><div class="flab">Sıcaklık ${out('set.temp', dec(d.temp))}</div>${rng('set.temp', 0, 1.5, 0.05, d.temp, 'dec')}</div>
@@ -91,6 +208,7 @@ function build() {
   <section class="ssec" id="s-theme"><h3>${ic('sun', 17)}Görünüm</h3><p>Porselen (açık) ya da Grafit (koyu) tema. “Sistem” işletim sisteminin tercihini izler.</p>
     <div style="max-width:360px">${seg('set.theme', [{ v: 'light', l: 'Açık', s: 'Porselen' }, { v: 'dark', l: 'Koyu', s: 'Grafit' }, { v: 'system', l: 'Sistem' }], d.theme, 'tall')}</div>
   </section>`;
+  syncOR();
 }
 
 export function openSettings() {
@@ -135,8 +253,22 @@ export function initSettings() {
     'set.provider': v => {
       $$('.prov').forEach(p => p.classList.toggle('on', p.dataset.prov === v));
       $$('.ppanel').forEach(p => p.classList.toggle('on', p.dataset.pp === v));
+      syncOR();
     },
     'set.theme': v => R.setTheme(v),
+    'set.oaurl': () => syncOR(),
+    'set.oamodel': () => { updatePrice(); $$('#orList .orm').forEach(r => r.setAttribute('aria-selected', !!OR.rows[+r.dataset.i] && OR.rows[+r.dataset.i].id === S.set.oamodel.trim())); },
+    'orp.sort': v => { store.set('h3s-or-sort', v); renderOR(); },
+    'orp.vision': v => { store.set('h3s-or-vision', !!v); renderOR(); },
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id === 'orQ') { orOpts().q = e.target.value; renderOR(); $('#orList').scrollTop = 0; }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'orQ' || !OR.rows.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setActive(OR.act < 0 ? 0 : OR.act + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); setActive((OR.act < 0 ? 0 : OR.act) + (e.key === 'PageDown' ? 8 : -8)); }
+    else if (e.key === 'Enter' && OR.act >= 0) { e.preventDefault(); pickModel(OR.act); }
   });
   // lora.* keys are not "a.b" state paths of S; bind them here
   document.addEventListener('input', e => {
@@ -162,8 +294,11 @@ export function initSettings() {
       S.set.oaurl = el.dataset.url;
       $('[data-bind="set.oaurl"]').value = el.dataset.url;
       el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el));
+      syncOR();
       return;
     }
+    if ((el = T.closest('#orList .orm'))) { pickModel(+el.dataset.i); return; }
+    if (T.closest('[data-or-retry]')) { loadOR(true); return; }
     if ((el = T.closest('[data-verify]'))) {
       const p = el.dataset.verify;
       const st = $(`[data-vstat="${p}"]`);

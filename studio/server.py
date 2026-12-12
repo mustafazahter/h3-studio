@@ -179,6 +179,9 @@ class Handler(BaseHTTPRequestHandler):
                 info = core.comfy(cfg, "/object_info/CLIPLoader")
                 names = info["CLIPLoader"]["input"]["required"]["clip_name"][0]
                 return self.send_json([n for n in names if "qwen3.5" in n.lower() or "rewriter" in n.lower()])
+            if p == "/api/llm/models":
+                q = self.query()
+                return self.send_json(rewriter.llm_models(cfg, q.get("provider", ""), refresh=bool(q.get("refresh"))))
             if p == "/api/view":
                 q = urllib.parse.urlencode(self.query())
                 with urllib.request.urlopen(cfg["comfy_url"].rstrip("/") + "/view?" + q, timeout=600) as r:

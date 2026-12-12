@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -548,3 +549,72 @@ def test_rewriter(cfg, body):
         except Exception:
             pass
     return {"ok": True, "reply": reply[:80], "ms": int((time.time() - t0) * 1000), "models": models}
+
+
+# ---------------------------------------------------------------- OpenRouter model list (Ayarlar model picker)
+
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+MODELS_TTL = 600  # seconds the OpenRouter list is kept in memory
+_models_cache = {}  # provider -> {"t": fetched epoch, "models": [...]}
+_models_lock = threading.Lock()
+
+
+def is_openrouter(url):
+    host = (urllib.parse.urlparse((url or "").strip()).hostname or "").lower()
+    return host == "openrouter.ai" or host.endswith(".openrouter.ai")
+
+
+def _per_million(value):
+    """OpenRouter prices are USD per token as strings: "0" = free, "-1" or missing = unknown (None)."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    if v < 0:
+        return None
+    return round(v * 1_000_000, 6)
+
+
+def _compact_model(m):
+    arch = m.get("architecture") or {}
+    ins = [str(x).lower() for x in arch.get("input_modalities") or []]
+    if not ins and arch.get("modality"):  # older shape: "text+image->text"
+        ins = arch["modality"].split("->", 1)[0].lower().split("+")
+    outs = [str(x).lower() for x in arch.get("output_modalities") or []]
+    price = m.get("pricing") or {}
+    ctx = m.get("context_length") or (m.get("top_provider") or {}).get("context_length")
+    return {"id": m["id"], "name": m.get("name") or m["id"], "context_length": int(ctx) if ctx else None,
+            "prompt": _per_million(price.get("prompt")), "completion": _per_million(price.get("completion")),
+            "vision": "image" in ins, "text_out": not outs or "text" in outs}
+
+
+def llm_models(cfg, provider, refresh=False):
+    """GET /api/llm/models: the OpenRouter catalogue for the Ayarlar model picker, cached for MODELS_TTL.
+    Prices are USD per 1M tokens (None = unknown). The stored OpenAI-compatible key is sent only when it belongs
+    to OpenRouter, and never leaves the server."""
+    if provider != "openrouter":
+        raise UserError("Model listesi yalnız OpenRouter için alınabilir")
+    now = time.time()
+    with _models_lock:
+        hit = _models_cache.get(provider)
+        if hit and not refresh and now - hit["t"] < MODELS_TTL:
+            return {"provider": provider, "fetched": hit["t"], "cached": True, "models": hit["models"]}
+    oa = cfg["rewriter"].get("openai") or {}
+    headers = {"Authorization": "Bearer " + oa["api_key"]} \
+        if oa.get("api_key") and is_openrouter(oa.get("base_url")) else {}
+    try:
+        data = http_json(OPENROUTER_BASE + "/models", headers=headers, timeout=20, retries=1).get("data") or []
+        models = []
+        for m in data:
+            if isinstance(m, dict) and m.get("id"):
+                item = _compact_model(m)
+                if item.pop("text_out"):
+                    models.append(item)
+    except (RuntimeError, ValueError, OSError, AttributeError, TypeError) as e:
+        if hit:  # an older list beats none
+            return {"provider": provider, "fetched": hit["t"], "cached": True, "stale": True, "models": hit["models"]}
+        raise UserError(f"OpenRouter model listesi alınamadı — internet bağlantısını kontrol et ({e})")
+    models.sort(key=lambda x: x["id"])
+    with _models_lock:
+        _models_cache[provider] = {"t": now, "models": models}
+    return {"provider": provider, "fetched": now, "cached": False, "models": models}

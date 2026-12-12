@@ -505,6 +505,26 @@ def feat(label, hint, ok=True, missing=()):
     return {"ok": ok, "missing": list(missing), "label": label, "hint": hint}
 
 
+# OpenRouter catalogue sample for the Ayarlar model picker: (id, name, context, $/1M in, $/1M out, vision)
+OR_MODELS = [{"id": i, "name": n, "context_length": c, "prompt": pi, "completion": po, "vision": v} for i, n, c, pi, po, v in [
+    ("anthropic/claude-sonnet-4.5", "Anthropic: Claude Sonnet 4.5", 1000000, 3.0, 15.0, True),
+    ("deepseek/deepseek-chat-v3.1", "DeepSeek: DeepSeek V3.1", 163840, 0.2, 0.8, False),
+    ("deepseek/deepseek-chat-v3.1:free", "DeepSeek: DeepSeek V3.1 (free)", 163840, 0.0, 0.0, False),
+    ("google/gemini-2.5-flash", "Google: Gemini 2.5 Flash", 1048576, 0.3, 2.5, True),
+    ("google/gemini-2.5-flash-lite", "Google: Gemini 2.5 Flash Lite", 1048576, 0.1, 0.4, True),
+    ("google/gemma-3-27b-it:free", "Google: Gemma 3 27B (free)", 96000, 0.0, 0.0, True),
+    ("meta-llama/llama-4-maverick", "Meta: Llama 4 Maverick", 1048576, 0.15, 0.6, True),
+    ("mistralai/mistral-small-3.2-24b-instruct", "Mistral: Mistral Small 3.2 24B", 131072, 0.05, 0.1, True),
+    ("moonshotai/kimi-k2", "MoonshotAI: Kimi K2", 131072, 0.14, 2.49, False),
+    ("openai/gpt-4.1-mini", "OpenAI: GPT-4.1 Mini", 1047576, 0.4, 1.6, True),
+    ("openai/gpt-5-mini", "OpenAI: GPT-5 Mini", 400000, 0.25, 2.0, True),
+    ("openrouter/auto", "Auto Router", 2000000, None, None, True),
+    ("qwen/qwen3-235b-a22b-2507", "Qwen: Qwen3 235B A22B Instruct 2507", 262144, 0.078, 0.312, False),
+    ("qwen/qwen3-vl-32b-instruct", "Qwen: Qwen3 VL 32B Instruct", 262144, 0.104, 0.416, True),
+    ("qwen/qwen3-vl-8b-instruct", "Qwen: Qwen3 VL 8B Instruct", 131072, 0.035, 0.138, True),
+    ("x-ai/grok-4-fast", "xAI: Grok 4 Fast", 2000000, 0.2, 0.5, True),
+    ("z-ai/glm-4.6", "Z.AI: GLM 4.6", 202752, 0.4, 1.75, False),
+]]
 DOCTOR = {"comfy": True, "checked": time.time(), "error": "", "ffmpeg": True, "image_engine_default": "h3image",
           "gpu": {"name": "L4", "vram_total": 24, "vram_used": 17.8}, "features": {
     "video_quality": feat("Video (Kalite profili)", "Colab ② hücresinde VIDEO_KALITE işaretle"),
@@ -600,6 +620,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_name(urllib.parse.unquote(p.split("/", 2)[2]))
         if p == "/api/view":
             return self.serve_name(q.get("filename", ""))
+        if p == "/api/llm/models":
+            if q.get("provider") != "openrouter":
+                return self.err("Model listesi yalnız OpenRouter için alınabilir")
+            time.sleep(0.4)
+            return self.send_json({"provider": "openrouter", "fetched": time.time(), "cached": False, "models": OR_MODELS})
         with LOCK:
             if p == "/api/library":
                 return self.send_json(LIB)
