@@ -52,6 +52,17 @@ COMMON_VIDEO = ("Profil: **Kalite** (resmi Ref2VA int8 + Pika H3 Flex LoRA 1.0, 
                 "bölümünü boş bırakma.")
 
 
+MAX_VIDEO = ("Profil: **Maksimum** (resmi H3 modeli, hızlandırıcı LoRA yok, `res_multistep` / simple, 20 adım, CFG 1). "
+             "En az kestirmeli kurgu; Kalite'den yaklaşık 3 kat yavaş (L4'te ölçülmedi). Ses kayıpsız FLAC olarak "
+             "ayrıca kaydedilir.\n\n"
+             "- Adımı 30'a çıkarmak H3 Studio'daki \"Yüksek ses kalitesi\" ile aynıdır.\n"
+             "- Süre `length` ile verilir: 17k+5 kare, 24 fps.")
+FAST_VIDEO = ("Profil: **Hızlı** (Toybox yığını: PRISM birleşik model + Pika/turbo/stil LoRA'ları, SelfLift iki "
+              "aşama, seyrek dikkat, 8 adım). L4'te 10 sn 720p ≈ 7,6 dk (ölçüldü).\n\n"
+              "⚠️ Ölçümde seste belirgin alçak frekans uğultusu ve kırpılma vardı (design/RESEARCH.md). Temiz ses için "
+              "Kalite profilini kullan.")
+
+
 def tagged(text):
     return re.sub(r"@Görsel(\d+)", lambda m: f"<Picture {m.group(1)}>", text)
 
@@ -132,6 +143,20 @@ def build():
             refs={"images": [EX + "tryon_still.png", GARMENT]}, seed=1)[0],
             "## Giydirme · videoya çevir\nGiydirme sonucu **<Picture 1>** ve [Shot 1]'in ilk karesi; ürün görselleri "
             "<Subject 2…> referansı. Hareket: podyum yürüyüşü, kamera: yakınlaş.\n\n" + COMMON_VIDEO),
+    }
+    # Maksimum and Hızlı profiles for the four plain video tasks (extend and try-on video stay on Kalite)
+    tasks = {"t2v": ("T2VA", VIDEO_PROMPT, {}, "metinden video (T2VA)"),
+             "i2v": ("I2VA", I2V_PROMPT, {"frames": [FIRST]}, "ilk kareden video (I2VA)"),
+             "first_last": ("FL2VA", FL_PROMPT, {"frames": [FIRST, LAST]}, "ilk ve son kare (FL2VA)"),
+             "ref2va": ("Ref2VA", REF_PROMPT, {"refs": {"images": [REF]}}, "referanstan video (Ref2VA)")}
+    for key, (task, prompt, kw, title) in tasks.items():
+        wfs[f"video_{key}_max"] = (v(BASIC, profile="max", task=task, prompt=prompt, width=1344, height=768,
+                                     seconds=8, seed=1, **kw)[0],
+                                   f"## H3 · {title} · Maksimum\n" + MAX_VIDEO)
+        wfs[f"video_{key}_fast"] = (v(BASIC, profile="fast", task=task, prompt=prompt, width=1344, height=768,
+                                      seconds=8, seed=1, **kw)[0],
+                                    f"## H3 · {title} · Hızlı (Toybox)\n" + FAST_VIDEO)
+    wfs.update({
         "audio_refine": (graphs.build_audio_refine(graphs.Env(nodes={"SaveAudioAdvanced", "EgregoraAudioUpscaler",
                                                                      "Egregora_DeepFilterNet_Denoise"}),
                                                    audio=AUDIO)[0],
@@ -139,7 +164,7 @@ def build():
                          "konuşma gürültü azaltma (strength 0.65, yumuşak karışım). Sonuç FLAC.\n\n"
                          "Gerekli eklenti: ComfyUI-Egregora-Audio-Super-Resolution (Colab ① → SES_IYILESTIRME). "
                          "Modeller ilk çalıştırmada iner."),
-    }
+    })
     return wfs
 
 

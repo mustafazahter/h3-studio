@@ -9,7 +9,8 @@ import fake_comfy
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = ["image_t2i_h3image", "image_edit_h3image", "image_i2i_h3image", "image_t2i_ph3", "image_edit_ph3",
          "tryon_image_h3image", "tryon_image_ph3", "tryon_image_fashn", "video_t2v", "video_i2v", "video_first_last",
-         "video_ref2va", "video_extend", "tryon_video", "audio_refine"]
+         "video_ref2va", "video_extend", "tryon_video", "audio_refine"] + [
+            f"video_{k}_{p}" for k in ("t2v", "i2v", "first_last", "ref2va") for p in ("max", "fast")]
 
 
 def test_build_workflows(tmp_path):
