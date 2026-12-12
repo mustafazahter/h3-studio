@@ -19,11 +19,11 @@ giden bir Cloudflare hızlı tüneli başlatır. Stüdyo arayüzüne (port 8190)
 3. **Claude Code**: yazılan komutu bilgisayarındaki terminale yapıştır:
 
    ```
-   claude mcp add --transport http h3-studio https://<rastgele>.trycloudflare.com/mcp --header "Authorization: Bearer <anahtar>"
+   claude mcp add --scope user --transport http h3-studio https://<rastgele>.trycloudflare.com/mcp --header "Authorization: Bearer <anahtar>"
    ```
 
    `claude mcp list` ile ya da Claude Code içinde `/mcp` ile kontrol et. Eski bir kayıt varsa önce
-   `claude mcp remove h3-studio` çalıştır.
+   `claude mcp remove h3-studio -s user` çalıştır.
 4. **Claude Desktop**: ayar dosyası yalnız yerel programları başlatır, bu yüzden parça `mcp-remote` köprüsünü kullanır
    (Node.js gerekir). `claude_desktop_config.json` içinde `"mcpServers"` altına ekle, Claude Desktop'ı yeniden başlat:
 
@@ -48,6 +48,19 @@ aynı kalır. Yenisi için **YENI_ANAHTAR**'ı işaretleyip ③-c'yi tekrar çal
 Sonra Claude'a örneğin şunları söyle: "H3 Studio'nun durumuna bak", "Şafakta bir balıkçı teknesinin 10 saniyelik
 720p videosunu yap, martı ve motor sesi olsun", "Bu fotoğrafı yükle ve şu bağlantıdaki elbiseyi giydir, podyum videosu
 olsun", "… hakkında 30 saniyelik shotlist filmi planla".
+
+## Claude Code skill'i
+
+`skills/h3-studio`, Claude'un bu araçları barındırılan bir üretim servisi gibi kullanmasını sağlayan bir Claude Code
+skill'idir: `status`'a bakar, ayarları ve süre tahminini seçer, H3'e uygun prompt yazar (ses, diyalog, kesmeler,
+referanslar), işi kuyruğa koyar, bitmesini bekler, önizleme ve bağlantıları getirir. İçindeki `scripts/h3_upload.py`
+bilgisayarındaki dosyaları yükler (Claude Code yerel bir dosyayı araç çağrısıyla verimli gönderemez). Bir kez kur:
+
+```
+mkdir -p ~/.claude/skills && ln -s "$PWD/skills/h3-studio" ~/.claude/skills/h3-studio
+```
+
+Depo klasöründen çalıştır. Sonra düz cümleyle iste ("… 10 saniyelik dikey bir video yap"); Claude skill'i kendisi yükler.
 
 ## Araçlar
 

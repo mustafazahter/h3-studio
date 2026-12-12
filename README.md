@@ -97,9 +97,11 @@ approval, shots, join with audio; run state is saved so a dropped runtime can re
 
 Run cell **③-c** and the Colab session becomes a remote MCP server: Claude Code or Claude Desktop can generate videos
 and pictures, run try-on and the Film Agent, and run ComfyUI workflows in it. The cell prints a ready
-`claude mcp add --transport http h3-studio <url>/mcp --header "Authorization: Bearer <token>"` command. The tunnel reaches
+`claude mcp add --scope user --transport http h3-studio <url>/mcp --header "Authorization: Bearer <token>"` command. The tunnel reaches
 only a small token-protected gateway, never the studio UI. Tools, setup and the security model:
 [docs/MCP.md](docs/MCP.md).
+The Claude Code skill in [skills/h3-studio](skills/h3-studio/SKILL.md) makes Claude use it like a hosted
+generator (prompts, settings, waiting, results); install steps are in the same doc.
 
 ## Licenses and limits
 

@@ -97,9 +97,11 @@ birleştirme. Çalışma durumu kaydedilir; çalışma zamanı kopsa devam edili
 
 **③-c** hücresini çalıştırınca Colab oturumu uzak bir MCP sunucusu olur: Claude Code ya da Claude Desktop bu oturumda video
 ve görsel üretir, giydirme ve Film Ajanı'nı, ComfyUI iş akışlarını çalıştırır. Hücre hazır bir
-`claude mcp add --transport http h3-studio <adres>/mcp --header "Authorization: Bearer <anahtar>"` komutu yazar. Tünel
+`claude mcp add --scope user --transport http h3-studio <adres>/mcp --header "Authorization: Bearer <anahtar>"` komutu yazar. Tünel
 yalnız anahtarla korunan küçük bir kapıya ulaşır, stüdyo arayüzüne asla. Araçlar, kurulum ve güvenlik modeli:
 [docs/tr/MCP.md](docs/tr/MCP.md).
+[skills/h3-studio](skills/h3-studio/SKILL.md) içindeki Claude Code skill'i, Claude'un bunu barındırılan bir üretim
+servisi gibi kullanmasını sağlar (prompt, ayarlar, bekleme, sonuçlar); kurulumu aynı belgede.
 
 ## Lisanslar ve sınırlar
 

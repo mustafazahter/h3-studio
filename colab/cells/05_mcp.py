@@ -49,8 +49,8 @@ if not mcp_url:
 
 mcp_token = (DATA / 'mcp_token').read_text(encoding='utf-8').strip()
 print('✅ MCP hazır:', mcp_url, '(adresin açılması 10-30 sn sürebilir)\n')
-print('1) Claude Code: bilgisayarının terminalinde çalıştır (eski kayıt varsa önce: claude mcp remove h3-studio)\n')
-print(f'claude mcp add --transport http h3-studio {mcp_url} --header "Authorization: Bearer {mcp_token}"\n')
+print('1) Claude Code: bilgisayarının terminalinde çalıştır (eski kayıt varsa önce: claude mcp remove h3-studio -s user)\n')
+print(f'claude mcp add --scope user --transport http h3-studio {mcp_url} --header "Authorization: Bearer {mcp_token}"\n')
 print('2) Claude Desktop: claude_desktop_config.json içindeki "mcpServers"a ekle (Node.js gerekir), Claude Desktop\'ı yeniden başlat\n')
 print(json.dumps({'mcpServers': {'h3-studio': {
     'command': 'npx', 'args': ['-y', 'mcp-remote', mcp_url, '--header', 'Authorization:${H3_AUTH}'],

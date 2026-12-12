@@ -19,11 +19,11 @@ quick tunnel that points **only** at that gateway. The studio UI (port 8190) is 
 3. **Claude Code**: paste the printed command into a terminal on your computer:
 
    ```
-   claude mcp add --transport http h3-studio https://<random>.trycloudflare.com/mcp --header "Authorization: Bearer <token>"
+   claude mcp add --scope user --transport http h3-studio https://<random>.trycloudflare.com/mcp --header "Authorization: Bearer <token>"
    ```
 
    Check it with `claude mcp list`, or `/mcp` inside Claude Code. If an older entry exists, first run
-   `claude mcp remove h3-studio`.
+   `claude mcp remove h3-studio -s user`.
 4. **Claude Desktop**: its config file only starts local programs, so the snippet uses the `mcp-remote` bridge
    (needs Node.js). Add it under `"mcpServers"` in `claude_desktop_config.json`, then restart Claude Desktop:
 
@@ -48,6 +48,20 @@ Tick **YENI_ANAHTAR** and re-run ③-c to make a new one (then untick it).
 Then ask Claude things like: "Check H3 Studio's status", "Make a 10-second 720p video of a fishing boat at dawn
 with gulls and engine sound", "Upload this photo and put her in the dress from this link, as a runway video",
 "Plan a 30-second shotlist film about …".
+
+## The Claude Code skill
+
+`skills/h3-studio` is a Claude Code skill that makes Claude use these tools like a hosted generation service: it
+checks `status`, picks settings and estimates, writes H3-style prompts (sound, dialogue, cuts, references), queues
+the job, waits for it and returns previews and links. It also has `scripts/h3_upload.py`, which uploads files from
+your computer (Claude Code cannot send a local file through a tool call efficiently). Install it once:
+
+```
+mkdir -p ~/.claude/skills && ln -s "$PWD/skills/h3-studio" ~/.claude/skills/h3-studio
+```
+
+Run it from the repository folder. Then just ask in plain words ("make a 10-second vertical video of …"); Claude
+loads the skill by itself.
 
 ## Tools
 
