@@ -20,6 +20,7 @@ export function fmtEta(sec) {
   sec = Math.max(0, Math.round(sec));
   if (sec < 5) return 'birazdan';
   if (sec < 60) return `~${sec} sn`;
+  if (sec >= 180 && sec < 3600) return `~${Math.round(sec / 60)} dk`;  // seconds are noise in long estimates
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   if (h) return `~${h} sa ${m} dk`;
   return s ? `~${m} dk ${s} sn` : `~${m} dk`;

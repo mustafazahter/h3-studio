@@ -40,6 +40,7 @@ def config_payload(cfg):
             lo["strength"] = float(cfg["lora_strengths"][lo["id"]])
     return {"config": core.public_config(cfg), "skills": rewriter.load_skills(cfg), "aspects": list(core.ASPECTS),
             "image_sizes": list(core.IMAGE_SIZES), "lora_nodes": loras, "rewrite_seconds": stats.get("rewrite", 25),
+            "eta": {"pre": stats.get("pre"), "post": stats.get("post"), "step": stats.get("step")},
             "profiles": PROFILE_INFO, "film_templates": [{"id": k, **v} for k, v in film.TEMPLATES.items()],
             "film_stages": [{"id": s, "label": label} for s, label in film.STAGES],
             "film_options": film.DEFAULT_OPTIONS, "style_prefix": film.default_style_prefix(),

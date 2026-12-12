@@ -153,8 +153,9 @@ FINISHING = set()  # job ids whose finish_worker thread is alive
 
 # Per-step seconds at REF_WORK (1344x768, 124 frames); learned per profile from finished jobs.
 REF_WORK = 1344 * 768 * 124
-DEFAULT_STATS = {"pre": 15.0, "post": 15.0, "rewrite": 25.0, "runs": 0, "img_pre": 20.0,
-                 "step": {"quality": 9.0, "max": 6.5, "fast_low": 3.4, "fast_high": 8.9, "audio_refine": 6.0,
+# Defaults are Colab L4 measurements (design/RESEARCH.md): quality 83 s/step at 720p 10 s = 42.8 at REF_WORK.
+DEFAULT_STATS = {"pre": 35.0, "post": 25.0, "rewrite": 25.0, "runs": 0, "img_pre": 20.0,
+                 "step": {"quality": 42.8, "max": 42.8, "fast_low": 12.6, "fast_high": 33.2, "audio_refine": 40.0,
                           "h3image": 3.0, "ph3": 1.6, "fashn": 0.9}}
 
 

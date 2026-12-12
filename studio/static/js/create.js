@@ -30,10 +30,25 @@ function px(ar, size) {
   const [w, h] = r >= 1 ? [L, Math.round(L / r / 32) * 32] : [Math.round(L * r / 32) * 32, L];
   return `${w} × ${h}`;
 }
-const IMG_T = { '1K': 14, '1.3K': 18, '1.6K': 24, '2K': 32, '2.7K': 48 };
-function vEta(res, dur, profile) {
-  const base = { '480P': 45, '720P': 80, '1080P': 150 }[res] || 80;
-  return base * (dur / 10) * ({ quality: 1, max: 2.6, fast: 0.7 }[profile] || 1);
+// Seconds per image on a Colab L4 (measured at 1.3K: ~32 s per image, ~100 s per try-on).
+const IMG_T = { '1K': 22, '1.3K': 32, '1.6K': 45, '2K': 65, '2.7K': 110 };
+// Video: same model as the server's estimate (jobs.py): (pre + post) * work + steps * step * work^1.25, work relative to
+// 1344x768x124 frames. Defaults are L4 measurements; the server sends its learned pace in config.eta.
+const ETA_DEF = { pre: 35, post: 25, step: { quality: 42.8, max: 42.8, fast_low: 12.6, fast_high: 33.2 } };
+const REF_WORK = 1344 * 768 * 124;
+const r32 = x => Math.max(32, Math.round(x / 32) * 32);
+function vEta(res, dur, profile, ar = '16:9', aq = 'standard', fastMode = true) {
+  const e = (S.conf && S.conf.eta) || {}, step = { ...ETA_DEF.step, ...(e.step || {}) };
+  const short = parseInt(res, 10) || 720;
+  const [a, b] = ar && ar !== 'auto' && ar.includes(':') ? ar.split(':').map(Number) : [16, 9];
+  const lin = Math.max(0.05, r32(short * Math.max(a, b) / Math.min(a, b)) * r32(short) * (dur * 24 + 1) / REF_WORK);
+  const high = aq === 'high';
+  let sample;
+  if (profile === 'fast') {
+    const n = Math.round((fastMode ? 8 : 12) * (high ? 1.5 : 1)), low = Math.floor(n / 2);
+    sample = low * step.fast_low + (n - low) * step.fast_high;
+  } else sample = (profile === 'max' ? (high ? 30 : 20) : 6) * step[profile];
+  return ((e.pre ?? ETA_DEF.pre) + (e.post ?? ETA_DEF.post)) * lin + sample * lin ** 1.25;
 }
 export function vTask() {
   if (S.v.mode === 'ref') return 'Ref2VA';
@@ -41,9 +56,9 @@ export function vTask() {
   const f = S.v.fl !== 'last' && S.v.first, l = S.v.fl !== 'first' && S.v.last;
   return f && l ? 'FL2VA' : l && !f ? 'L2VA' : 'I2VA';
 }
-function profileOpts(path) {
-  return [{ v: 'quality', l: 'Kalite', s: 'önerilen' }, { v: 'max', l: 'Maksimum', s: 'yavaş' }, { v: 'fast', l: 'Hızlı', s: '2 aşama' }]
-    .map(o => ({ ...o, dis: feat(PROFILE_FEAT[o.v]).ok ? '' : featHint(PROFILE_FEAT[o.v]) }));
+function profileOpts(path) {  // small line = estimated time for the current resolution / length (refresh() keeps it current)
+  return [{ v: 'quality', l: 'Kalite' }, { v: 'max', l: 'Maksimum' }, { v: 'fast', l: 'Hızlı' }]
+    .map(o => ({ ...o, s: `<span data-sum="${path}.peta.${o.v}"></span>`, dis: feat(PROFILE_FEAT[o.v]).ok ? '' : featHint(PROFILE_FEAT[o.v]) }));
 }
 function goBtnState() {
   const set = (tab, msg) => $$(`[data-go="${tab}"]`).forEach(b => { if (msg) { b.setAttribute('aria-disabled', 'true'); b.dataset.dis = msg; } else { b.removeAttribute('aria-disabled'); delete b.dataset.dis; } });
@@ -70,7 +85,7 @@ export function buildInspectors() {
   const skills = [{ v: '', l: 'Kullanma' }, ...(S.skills || []).map(s => ({ v: s.id, l: s.title || s.id }))];
   const apostDis = feat('audio_post').ok ? '' : featHint('audio_post');
   ipane('video',
-    grp('Profil', seg('v.profile', profileOpts(), S.v.profile, 'tall'), { attr: 'data-sec="v-profile"', hint: `<span data-sum="v.profhint">${PROFILE_HINT[S.v.profile]}</span>` }) +
+    grp('Profil', seg('v.profile', profileOpts('v'), S.v.profile, 'tall'), { attr: 'data-sec="v-profile"', hint: `<span data-sum="v.profhint">${PROFILE_HINT[S.v.profile]}</span>` }) +
     `<div class="grp" data-row-wrap="v.fast" ${S.v.profile === 'fast' ? '' : 'hidden'}>${swrow('v.fast', 'Hızlı mod', '', S.v.fast, { subKey: 'v.steps' })}</div>` +
     grp('En-boy oranı', arGrid('v.ar', S.v.ar)) +
     grp('Çözünürlük', seg('v.res', RES, S.v.res, 'mono-l')) +
@@ -97,7 +112,7 @@ export function buildInspectors() {
     grp('Hareket', chipsSingle('t.move', MOVES, S.t.move)) +
     grp('Kamera', seg('t.cam', CAMS, S.t.cam)) +
     grp('Çözünürlük', seg('t.res', RES, S.t.res, 'mono-l')) +
-    grp('Profil', seg('t.profile', profileOpts(), S.t.profile, 'tall')) +
+    grp('Profil', seg('t.profile', profileOpts('t'), S.t.profile, 'tall')) +
     grp('Ses kalitesi', seg('t.aq', [{ v: 'standard', l: 'Standart' }, { v: 'high', l: 'Yüksek' }], S.t.aq)) +
     `</div>`,
     foot([['Görev', 't.task', 'tag ink'], ['Çıktı', 't.out'], ['Tahmini süre', 't.eta']],
@@ -234,7 +249,8 @@ export function refresh() {
   setSum('v.prof', { quality: 'Kalite', max: 'Maksimum', fast: 'Hızlı' }[v.profile]);
   setSum('v.profhint', PROFILE_HINT[v.profile]);
   setSum('v.out', `${v.res} · ${v.ar === 'auto' ? 'oto' : v.ar} · ${v.dur} sn`);
-  setSum('v.eta', fmtEta(vEta(v.res, v.dur, v.profile) * (v.aq === 'high' ? 1.25 : 1) + (v.apost ? 10 : 0) + (v.extend && v.mode === 'ref' ? 20 : 0)));
+  setSum('v.eta', fmtEta(vEta(v.res, v.dur, v.profile, v.ar, v.aq, v.fast) + (v.apost ? 10 : 0) + (v.extend && v.mode === 'ref' ? 20 : 0)));
+  for (const p of ['quality', 'max', 'fast']) setSum(`v.peta.${p}`, fmtEta(vEta(v.res, v.dur, p, v.ar, v.aq, v.fast)));
   setSum('v.steps', v.fast ? '8 adım · hızlı önizleme' : '12 adım · daha iyi kalite');
   setSum('v.chip', `${vt} · ${v.res} · ${v.dur} sn${v.extend && v.mode === 'ref' ? ' · uzatma' : ''}`);
   const flTag = $('#flTag'); if (flTag) flTag.textContent = v.mode === 'frames' ? vt : 'I2VA · FL2VA';
@@ -242,7 +258,9 @@ export function refresh() {
   const n = Object.keys(t.slots).length, isV = t.out === 'video';
   setSum('t.task', isV ? 'Giydirme → Ref2VA' : 'Giydirme');
   setSum('t.out', isV ? `${t.res} · Oto · ${t.dur} sn` : `${px('auto', t.size)}`);
-  setSum('t.eta', fmtEta((IMG_T[t.size] || 30) * 1.8 + (t.extract ? Object.values(t.slots).filter(s => s.kind === 'worn').length * 20 : 0) + (isV ? vEta(t.res, t.dur, t.profile) : 0)));
+  const tAr = '9:16';  // try-on video follows the (usually portrait) person photo
+  setSum('t.eta', fmtEta((IMG_T[t.size] || 30) * 3.2 + (t.extract ? Object.values(t.slots).filter(s => s.kind === 'worn').length * 20 : 0) + (isV ? vEta(t.res, t.dur, t.profile, tAr) : 0)));
+  for (const p of ['quality', 'max', 'fast']) setSum(`t.peta.${p}`, fmtEta(vEta(t.res, t.dur, p, tAr)));
   setSum('t.line', `${n} ürün · ${isV ? 'Video' : 'Görsel'} · ${isV ? t.res : t.size}`);
   setSum('t.method', t.engine === 'fashn' ? 'FASHN VTON v1.5 sanal deneme (stil notu kullanılmaz)' + (isV ? ' → H3 Ref2VA' : '') : `${t.engine === 'ph3' ? 'P-H3' : 'H3-Image'} çoklu referans düzenleme${t.engine === 'h3image' ? ' + Reference Fidelity LoRA' : ''}${isV ? ' → H3 Ref2VA ile videoya' : ''}`);
   const om = $('#tOutMeta'); if (om) om.textContent = isV ? `${(MOVES.find(m => m.v === t.move) || {}).l || ''} · ${t.dur} sn` : `${t.size} · oto`;
