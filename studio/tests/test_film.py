@@ -236,3 +236,26 @@ def test_character_sheet_resumes_from_stored_job(studio, fake, stored):
     assert sheet.get("asset"), r.get("error")
     assert (sheet["job"] == jid) is (stored == "done")
     assert {s["id"]: s["status"] for s in r["stages"]}["character_sheet"] == "done"
+
+
+def test_whole_film_music_is_never_lost():
+    seg = {"seconds": 15, "refs": [], "action": "She runs along the pier toward the ferry, camera tracking beside her.",
+           "dialogue": [], "sound": "rain", "end_state": "She stands on the deck."}
+    plan = {"title": "t", "bible": {"characters": [], "location": "pier", "style": "film"}, "segments": [dict(seg), dict(seg)]}
+    _, errors, _ = film.check_default(copy.deepcopy(plan), [], 30, music="whole_film")
+    assert any("music" in e for e in errors)  # first round: ask the planner
+    fixed, errors, fixes = film.check_default(copy.deepcopy(plan), [], 30, music="whole_film", final=True)
+    assert fixed["music"] == film.MUSIC_FALLBACK and not any("music" in e for e in errors) and fixes
+    _, errors, _ = film.check_default(copy.deepcopy(plan), [], 30)  # music off: nothing to ask
+    assert not any("music" in e for e in errors)
+    plan["music"] = "slow piano"
+    plan["segments"][1]["music"] = "strings swell"
+    unified = film.default_to_shotlist(plan)
+    assert unified["music"] == "slow piano" and unified["scenes"][1]["music"] == "strings swell"
+
+
+def test_default_template_asks_for_music_only_when_chosen():
+    run = {"options": dict(film.DEFAULT_OPTIONS, music="whole_film"), "images": [], "seconds": 30, "template": "default"}
+    assert '"music": "one music description for the whole film"' in film.planner_system(run)
+    run["options"]["music"] = "none"
+    assert '"music"' not in film.planner_system(run)

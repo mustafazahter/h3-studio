@@ -142,7 +142,7 @@ seconds and the segments play back to back.
 Return ONLY one JSON object, no commentary:
 {{"title": "title in the user's language",
   "logline": "one sentence in the user's language",
-  "bible": {{"characters": [{{"ref": "Görsel1", "name": "NAME", "look": "appearance and wardrobe, one sentence"}}],
+  {music_field}"bible": {{"characters": [{{"ref": "Görsel1", "name": "NAME", "look": "appearance and wardrobe, one sentence"}}],
             "location": "main location, time and light, one sentence",
             "style": "visual style, one sentence"}},
   "segments": [{{"seconds": 10,
@@ -150,7 +150,7 @@ Return ONLY one JSON object, no commentary:
                 "action": "what visibly happens: who is where, the concrete action, how the camera moves",
                 "dialogue": [{{"who": "NAME", "line": "spoken line in its original language."}}],
                 "sound": "ambient sound and effects",
-                "end_state": "the last moment of this segment: where everyone is, pose, what they hold"}}]}}
+                {seg_music}"end_state": "the last moment of this segment: where everyone is, pose, what they hold"}}]}}
 
 Rules:
 - One segment does one thing; segment k starts from segment k-1's end_state; the last segment resolves the story.
@@ -190,8 +190,11 @@ def planner_system(run):
             music_field='"music": "one music description for the whole film", ' if opts.get("music") == "whole_film" else "",
             scene_music='"music": "music for this scene or empty", ' if opts.get("music") == "per_scene" else "")
     n = max(1, -(-total // 15))
-    return DEFAULT_SYSTEM.format(total=total, labels=", ".join(labels) or "(none)", n=n, dialogue_rule=dialogue_rule,
-                                 music_rule=music_rule(opts.get("music")))
+    return DEFAULT_SYSTEM.format(
+        total=total, labels=", ".join(labels) or "(none)", n=n, dialogue_rule=dialogue_rule,
+        music_rule=music_rule(opts.get("music")),
+        music_field='"music": "one music description for the whole film", ' if opts.get("music") == "whole_film" else "",
+        seg_music='"music": "music for this segment or empty", ' if opts.get("music") == "per_scene" else "")
 
 
 def parse_json(text):
@@ -220,7 +223,21 @@ def words(text):
     return len(re.findall(r"\w+", text or ""))
 
 
-def check_shotlist(plan, labels, total, dialogue=True):
+MUSIC_FALLBACK = "a restrained cinematic instrumental score that follows the mood of the film"
+
+
+def check_music(plan, music, errors, fixes, final):
+    """whole_film needs one music description; ask the planner once, then fall back so the option is never lost."""
+    if music != "whole_film" or not isinstance(plan, dict) or str(plan.get("music") or "").strip():
+        return
+    if final:
+        plan["music"] = MUSIC_FALLBACK
+        fixes.append("Müzik tarifi yoktu → genel bir film müziği yazıldı")
+    else:
+        errors.append("\"music\" alanı eksik: tüm film için tek bir müzik tarifi yaz")
+
+
+def check_shotlist(plan, labels, total, dialogue=True, music="none", final=False):
     """Mechanical slips are fixed here; content problems are returned for one correction round."""
     errors, fixes = [], []
     scenes = plan.get("scenes") if isinstance(plan, dict) else None
@@ -274,10 +291,11 @@ def check_shotlist(plan, labels, total, dialogue=True):
             p["seconds"] = float(min(15, max(5, round(p["seconds"] * scale))))
         prompts[-1]["seconds"] = float(min(15, max(5, total - sum(p["seconds"] for p in prompts[:-1]))))
         fixes.append(f"Toplam {sum(secs):g} sn → {sum(p['seconds'] for p in prompts):g} sn olarak ölçeklendi")
+    check_music(plan, music, errors, fixes, final)
     return plan, errors, fixes
 
 
-def check_default(plan, labels, total, dialogue=True):
+def check_default(plan, labels, total, dialogue=True, music="none", final=False):
     errors, fixes = [], []
     segs = plan.get("segments") if isinstance(plan, dict) else None
     if not isinstance(segs, list) or not segs:
@@ -312,6 +330,7 @@ def check_default(plan, labels, total, dialogue=True):
             s["seconds"] = float(min(15, max(5, round(s["seconds"] * scale))))
         segs[-1]["seconds"] = float(min(15, max(5, total - sum(s["seconds"] for s in segs[:-1]))))
         fixes.append(f"Toplam {sum(secs):g} sn → {sum(s['seconds'] for s in segs):g} sn olarak ölçeklendi")
+    check_music(plan, music, errors, fixes, final)
     return plan, errors, fixes
 
 
@@ -327,13 +346,14 @@ def default_to_shotlist(plan):
         dialogue = [{"who": by_name.get(d.get("who"), d.get("who")), "line": d.get("line", "")}
                     for d in seg.get("dialogue") or [] if isinstance(d, dict)]
         scenes.append({"number": k, "description": str(seg.get("action", ""))[:120], "location": bible.get("location", ""),
+                       "music": str(seg.get("music") or ""),
                        "prompts": [{"seconds": seg["seconds"], "refs": seg.get("refs", []),
                                     "characters": [by_ref[r] for r in seg.get("refs", []) if r in by_ref],
                                     "scene": bible.get("location", ""),
                                     "cuts": [{"shot": "", "action": seg.get("action", ""), "dialogue": dialogue}],
                                     "audio": seg.get("sound", ""), "end_state": seg.get("end_state", "")}]})
     return {"title": plan.get("title", ""), "logline": plan.get("logline", ""), "characters": chars,
-            "style": bible.get("style", ""), "scenes": scenes, "source": "default"}
+            "style": bible.get("style", ""), "music": str(plan.get("music") or ""), "scenes": scenes, "source": "default"}
 
 
 def flatten(plan):
@@ -524,6 +544,7 @@ def _do_plan(cfg, run, revise=None):
     total = int(run["seconds"])
     check = check_shotlist if run["template"] == "shotlist" else check_default
     dialogue = run["options"].get("dialogue", True)
+    music = run["options"].get("music", "none")
     parts = _ref_parts(run)
     if revise:
         source = run.get("raw_plan") or run["plan"]
@@ -534,7 +555,7 @@ def _do_plan(cfg, run, revise=None):
     t0 = time.time()
     raw = _planner_call(cfg, run, parts)
     data = parse_json(raw)
-    errors = ["Çıktı geçerli JSON değil"] if data is None else check(copy.deepcopy(data), labels, total, dialogue)[1]
+    errors = ["Çıktı geçerli JSON değil"] if data is None else check(copy.deepcopy(data), labels, total, dialogue, music)[1]
     rounds = 1
     if errors:
         log(run["id"], "Plan kontrolden geçmedi, düzeltmeye gönderildi: " + "; ".join(errors))
@@ -547,7 +568,7 @@ def _do_plan(cfg, run, revise=None):
             data, raw = data2, raw2
     if data is None:
         raise RuntimeError("Planlayıcı geçerli JSON döndürmedi: " + raw[:300])
-    data, errors, fixes = check(data, labels, total, dialogue)
+    data, errors, fixes = check(data, labels, total, dialogue, music, final=True)
     unified = data if run["template"] == "shotlist" else default_to_shotlist(data)
     meta = {"seconds": round(time.time() - t0, 1), "rounds": rounds, "errors": errors, "fixes": fixes}
     return apply_plan(run, data, unified, meta)
