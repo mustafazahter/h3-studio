@@ -34,7 +34,7 @@ function px(ar, size) {
 const IMG_T = { '1K': 22, '1.3K': 32, '1.6K': 45, '2K': 65, '2.7K': 110 };
 // Video: same model as the server's estimate (jobs.py): (pre + post) * work + steps * step * work^1.25, work relative to
 // 1344x768x124 frames. Defaults are L4 measurements; the server sends its learned pace in config.eta.
-const ETA_DEF = { pre: 35, post: 25, step: { quality: 42.8, max: 42.8, fast_low: 12.6, fast_high: 33.2 } };
+const ETA_DEF = { pre: 35, post: 25, step: { quality: 42.8, max: 43.9, fast_low: 12.6, fast_high: 33.2 } };
 const REF_WORK = 1344 * 768 * 124;
 const r32 = x => Math.max(32, Math.round(x / 32) * 32);
 function vEta(res, dur, profile, ar = '16:9', aq = 'standard', fastMode = true) {

@@ -51,13 +51,24 @@ lossless FLAC that ComfyUI wrote (dB values are shares of total spectral energy;
 | fast (Toybox stack, 8 steps) | 7.6 min | +2.3 dB (clips) | -14.5 dB | 6.4 dB | -1.0 dB (~80%) | -10.1 dB (~10%) | 883 Hz |
 | quality (ref2va/fl2va + Pika, 6 steps) | 15.8 min | -8.5 dB | -43.2 dB | 23.5 dB | -16.0 dB (~2.5%) | -0.2 dB (~95%) | 1640 Hz |
 | quality + comfy kitchen attention | ~10 min (83 s/step vs 127) | -8.0 dB | -43.0 dB | 23.2 dB | -15.6 dB | -0.2 dB | 1642 Hz |
+| max (official base, res_multistep 20 steps, no LoRA) | 30.1 min (~85 s/step) | -12.7 dB | -43.2 dB | 17.7 dB | -11.2 dB (~8%) | -0.9 dB | 2239 Hz |
+| fast again (second run, same seed) | 7.5 min | +1.4 dB | -14.3 dB | 6.2 dB | -1.0 dB | -10.3 dB | 885 Hz |
 
 - The user's complaint ("constant AI hum, only speech, no ambience") is the fast/Toybox stack: a loud low-frequency bed
   under everything, almost no dynamics, clipping. The official quality profile removes it. Faster attention kernels do
   not change the audio.
 - ffmpeg one-pass `loudnorm` (dynamic) raised the hum share from ~3% to ~38% and overshot 0 dBFS, so the final mp4 is
   now normalised with one measured constant gain (true peak ≤ -1.5 dBTP).
-- Ambience is still weak in every profile (treble 6–16 kHz ≈ -26 dB): H3 puts nearly all energy in speech.
+- Ambience is weak in quality and fast (treble 6–16 kHz ≈ -26 to -29 dB); max carries the most ambience (treble -19.7 dB,
+  roll-off 2.2 kHz) at three times the render time and a little more low hum than quality.
+- Fast is reproducible: a second run gave the same hum share and clipping.
 - Try-on (H3-Image + Fidelity LoRA, 1.3K): 1.7 min. Try-on video (6 s, 720p, quality): 7.1 min, portrait output
   follows the person photo. Film (shotlist template, local 9B planner, keyframe + storyboard approval, 14 s @ 480p): plan
   1 min, render 9 min.
+- Film, default template with character sheet (local planner, 2 shots x 15 s @ 480p, keyframes, whole-film music):
+  plan 44 s, sheet + keyframes + shots + join 24.7 min in all. The local planner left out the whole-film music line;
+  the default template never asked for it, which is now fixed (one correction round, then a fallback description).
+- MCP gateway on the L4 (local JSON-RPC, no tunnel): 401 without / with a wrong token, studio paths 404 through the
+  gateway, 17 tools, generate_image -> job_status -> get_result with preview, signed download 200 / tampered 403,
+  run_workflow image_t2i_h3image with prompt + seed overrides 18 s.
+
