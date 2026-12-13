@@ -79,6 +79,12 @@ export function loadForm() {
     else S[k] = o[k];
   }
   if (S.t.move === 'turn360') S.t.move = 'turn';
+  // try-on slots hold a list of items since several pieces per category are allowed
+  for (const k of Object.keys(S.t.slots || {})) {
+    const v = S.t.slots[k];
+    S.t.slots[k] = (Array.isArray(v) ? v : [v]).filter(x => x && x.id);
+    if (!S.t.slots[k].length) delete S.t.slots[k];
+  }
 }
 let saveT;
 export function saveFormSoon() { clearTimeout(saveT); saveT = setTimeout(saveForm, 400); }

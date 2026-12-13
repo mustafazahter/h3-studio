@@ -74,6 +74,26 @@ def test_tryon_image_job_tree(studio, fake):
     assert all(s["status"] == "done" for s in done["stages"])
 
 
+def test_several_items_in_one_slot(studio, fake):
+    """Two jewellery pieces (and two tops) are separate pictures and subjects, not one replacing the other."""
+    person = studio.upload("model_ece.png")
+    neck = studio.upload("kolye_ince.png")
+    ear = studio.upload("kupe_inci.png")
+    code, job = studio.post("/api/tryon", {
+        "model": person["id"], "output": "image", "engine": "h3image", "extract_worn": False,
+        "items": [{"slot": "jewelry", "id": neck["id"], "kind": "product", "label": "thin gold necklace"},
+                  {"slot": "jewelry", "id": ear["id"], "kind": "product", "label": "pearl earrings"}]})
+    assert code == 200, job
+    done, all_jobs = _wait_parent(studio, job["id"])
+    assert done["status"] == "done", done
+    edit = next(j for j in all_jobs if j.get("parent") == job["id"] and j["task"] == "Tryon")
+    p = edit["final_prompt"]
+    assert "<Subject 2> is the thin gold necklace in <Picture 2>." in p
+    assert "<Subject 3> is the pearl earrings in <Picture 3>." in p
+    g = fake.prompts[edit["prompt_id"]]
+    assert g["ir2"]["inputs"]["image"] != g["ir3"]["inputs"]["image"]
+
+
 def test_tryon_fashn_rejects_accessories(studio):
     person = studio.upload("p.png")
     bag = studio.upload("canta.png")

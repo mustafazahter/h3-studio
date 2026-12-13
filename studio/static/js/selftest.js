@@ -85,7 +85,7 @@ export async function run() {
     await sleep(520);
     expect(document.body.classList.contains('lc'), 'left not collapsed');
     expect(store.get('h3s-left', null) === true || store.get('h3s-left', null) === 'true' || localStorage.getItem('h3s-left') !== null, 'left state not stored');
-    if (innerWidth > 767) expect($('#lib').getBoundingClientRect().width < lw0 || innerWidth <= 1180, 'library did not shrink');
+    if (innerWidth > 1023) expect($('#lib').getBoundingClientRect().width < lw0 || innerWidth <= 1180, 'library did not shrink');
     click('#libExpand');
     await sleep(520);
     expect(!document.body.classList.contains('lc'), 'left not re-opened by strip button');
@@ -93,7 +93,7 @@ export async function run() {
     key(']');
     await sleep(520);
     expect(document.body.classList.contains('rc'), 'right not collapsed');
-    if (innerWidth > 767) expect($('.canvas').getBoundingClientRect().width > cw0, 'canvas did not grow');
+    if (innerWidth > 1023) expect($('.canvas').getBoundingClientRect().width > cw0, 'canvas did not grow');
     click('#inspExpand');
     await sleep(520);
     expect(!document.body.classList.contains('rc'), 'right not re-opened');

@@ -145,6 +145,7 @@ otherwise (fast, ≤ 8). To edit a picture, pass it first in `references` and sa
 - `kind`: `product` when the photo shows the item alone (packshot, flat lay, hanger); `worn` when it is shown on
   someone, plus `extract_worn: true` so it is isolated first. Look at the picture to decide.
 - `label`: a short, specific English noun phrase ("black satin slip dress").
+- Several items can share a slot (a necklace and earrings both as `jewelry`); up to 15 items in all, 7 with P-H3.
 - `keep: ["face", "hair", "pose"]` unless the user wants a new pose (drop `pose` for runway or turn videos).
 - `size: "2K"`; smaller sizes soften the face. Engine `auto` is right almost always; `fashn` is a fast
   garment-only engine (top, bottom, dress, outerwear) when `status` shows it installed.

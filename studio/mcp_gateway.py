@@ -509,10 +509,10 @@ def t_generate_image(args, ctx):
 
 @tool("tryon", "Virtual try-on / Giydirme",
       "Dress a person picture in garments and accessories (one picture per item) and return the parent job id; "
-      "output image, or video (the try-on still animated with Ref2VA). Items: slot + asset; kind 'worn' when the "
+      "output image, or video (the try-on still animated with Ref2VA). Items: slot + asset (several items may share a slot, e.g. a necklace and earrings, ≤ 15 in all; P-H3 ≤ 7); kind 'worn' when the "
       "item photo shows it on someone (extract_worn isolates it first). / Kişi görseline kıyafet giydirir.",
       {"person": {**ASSET_ID, "description": "Picture of the person"},
-       "items": {"type": "array", "maxItems": 10, "items": {
+       "items": {"type": "array", "maxItems": 15, "items": {
            "type": "object", "additionalProperties": False, "required": ["slot", "asset"],
            "properties": {"slot": {"type": "string", "enum": SLOTS}, "asset": ASSET_ID,
                           "kind": {"type": "string", "enum": ["product", "worn"]},

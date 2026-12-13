@@ -15,7 +15,7 @@ export function composer(tab, btn, btnIc) {
     <button type="button" class="imp-h" data-imptoggle="${tab}">${ic('sparkle', 14)}<span>İyileştirilmiş prompt</span><span class="imp-meta mono" data-impmeta="${tab}"></span><span class="stale">${ic('refresh', 11)}değişti, yeniden iyileştirilecek</span><span class="prev" data-impprev="${tab}">Henüz yok — “İyileştir (önizleme)” ile oluştur</span>${ic('chev', 14, 'chev')}</button>
     <div class="imp-b"><textarea spellcheck="false" data-impta="${tab}" aria-label="İyileştirilmiş prompt" placeholder="İyileştirilmiş prompt burada görünür; dilediğin gibi düzenleyebilirsin."></textarea></div>
   </div>
-  <div class="cmp">
+  <div class="cmp cmp-pe">
     <div class="pe"><div class="pe-hl" aria-hidden="true"></div><textarea class="pe-ta" data-pe="${tab}" spellcheck="false" placeholder="${PH[tab]}" aria-label="Prompt"></textarea></div>
     <div class="cmp-bar">
       <div class="imp-sw">${sw(key + '.imp', S[key].imp, '', 'Prompt iyileştirme')}<span>${ic('sparkle', 14)}Prompt iyileştirme</span></div>
@@ -57,6 +57,7 @@ export function markStale(tab) {
   if (!box) return;
   const st = S.imp[tab];
   box.classList.toggle('stale', !!st.text && st.sig !== sigOf(tab));
+  box.classList.toggle('has', !!st.text);  // the bar shows only once there is an improved prompt
 }
 function rewriterOk() {
   const p = (S.cfg && S.cfg.rewriter && S.cfg.rewriter.provider) || 'local';
@@ -190,7 +191,10 @@ export function initPrompt() {
   $$('.pe-ta').forEach(ta => {
     const tab = ta.dataset.pe;
     ta.value = S.prompts[tab] || '';
-    ta.addEventListener('input', () => { S.prompts[tab] = ta.value; syncPrompt(tab); updateMenu(ta); saveFormSoon(); R.refresh && R.refresh(); });
+    ta.addEventListener('input', () => {
+      S.prompts[tab] = ta.value; syncPrompt(tab); updateMenu(ta); saveFormSoon(); R.refresh && R.refresh();
+      ta.closest('.pane')?.classList.toggle('drafting', !!ta.value.trim());  // writing: the latest-result card steps aside
+    });
     ta.addEventListener('scroll', () => { ta.previousElementSibling.scrollTop = ta.scrollTop; });
     ta.addEventListener('click', () => updateMenu(ta));
     ta.addEventListener('blur', () => setTimeout(closeMenu, 160));
@@ -211,6 +215,7 @@ export function initPrompt() {
   $$('[data-impta]').forEach(ta => {
     const tab = ta.dataset.impta;
     ta.value = S.imp[tab].text || '';
+    ta.closest('.impbox').classList.toggle('has', !!ta.value);
     ta.addEventListener('input', () => { S.imp[tab].text = ta.value; });
   });
   $('#mentionMenu').addEventListener('mousedown', e => {

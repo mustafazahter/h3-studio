@@ -107,7 +107,7 @@ function cardHTML(j) {
   }
   if (j.status === 'error') {
     return `${th}<div class="job-bd">${top}<p class="job-pr one">${esc(j.prompt || '')}</p><div class="job-err" title="${esc(j.error || '')}">${ic('warn', 12)}${esc(j.error || 'Üretim başarısız')}</div>
-      <div class="job-act"><span class="spacer"></span><button type="button" class="jb" data-jact="reuse" data-jid="${esc(j.id)}" title="Promptu yeniden kullan" aria-label="Promptu yeniden kullan">${ic('reuse', 15)}</button><button type="button" class="jb del" data-jact="del" data-jid="${esc(j.id)}" title="Sil" aria-label="Sil">${ic('trash', 15)}</button></div></div>`;
+      <div class="job-act"><span class="spacer"></span><button type="button" class="jb" data-jact="reuse" data-jid="${esc(j.id)}" title="Promptu yeniden kullan" aria-label="Promptu yeniden kullan">${ic('reuse', 15)}</button><button type="button" class="jb del" data-jact="del" data-jid="${esc(j.id)}" title="Listeden kaldır" aria-label="Listeden kaldır">${ic('trash', 15)}</button></div></div>`;
   }
   const ctx = m ? (m.kind === 'video'
     ? `<button type="button" class="jb-txt" data-jact="ext" data-jid="${esc(j.id)}">${ic('extend', 13)}Uzat</button>`
@@ -117,7 +117,7 @@ function cardHTML(j) {
       ${m ? `<button type="button" class="jb" data-jact="dl" data-jid="${esc(j.id)}" title="İndir" aria-label="İndir">${ic('download', 15)}</button>
       <button type="button" class="jb" data-jact="lib" data-jid="${esc(j.id)}" title="Kütüphaneye ekle" aria-label="Kütüphaneye ekle">${ic('libAdd', 15)}</button>` : ''}
       <button type="button" class="jb" data-jact="reuse" data-jid="${esc(j.id)}" title="Promptu yeniden kullan" aria-label="Promptu yeniden kullan">${ic('reuse', 15)}</button>
-      <button type="button" class="jb del" data-jact="del" data-jid="${esc(j.id)}" title="Sil" aria-label="Sil">${ic('trash', 15)}</button></div></div>`;
+      <button type="button" class="jb del" data-jact="del" data-jid="${esc(j.id)}" title="Listeden kaldır" aria-label="Listeden kaldır">${ic('trash', 15)}</button></div></div>`;
 }
 
 export function renderJobs() {
@@ -217,7 +217,7 @@ export async function jobAct(act, j) {
       await api('api/jobs/delete', { id: j.id });
       S.jobs = S.jobs.filter(x => x.id !== j.id && x.parent !== j.id);
       setTimeout(() => { renderJobs(); R.g && R.g(); R.v && R.v(); }, 260);
-      toast('Sonuç silindi');
+      toast('Sonuç listeden kaldırıldı · dosyası Drive\'daki çıktılarda duruyor');
     }
   } catch (e) { toast(e.message, true); }
 }

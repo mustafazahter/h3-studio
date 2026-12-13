@@ -10,6 +10,7 @@ import { initFilm } from './js/film.js';
 import { initProjects } from './js/projects.js';
 import { initSettings, openSettings } from './js/settings.js';
 import { initLightbox } from './js/lightbox.js';
+import { initGoFloat } from './js/gofloat.js';
 
 async function loadConfig() {
   try {
@@ -43,6 +44,7 @@ function init() {
   initProjects();
   initSettings();
   initLightbox();
+  initGoFloat();
   R.go = go;
   R.loadConfig = loadConfig;
   R.reloadLibrary = loadLibrary;

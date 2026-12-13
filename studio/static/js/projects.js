@@ -75,7 +75,15 @@ export function initProjects() {
     const T = e.target;
     let el;
     if (T.closest('#newProj,#newProj2,#newProj3')) { $('#projWrap').classList.remove('open'); create(); return; }
-    if (T.closest('#projBtn')) { $('#projWrap').classList.toggle('open'); return; }
+    if (T.closest('#projBtn')) {
+      const w = $('#projWrap'), m = $('#projMenu');
+      w.classList.toggle('open');
+      // keep the menu inside the screen on narrow layouts
+      m.style.left = '';
+      const over = m.getBoundingClientRect().right - (innerWidth - 12);
+      if (over > 0) m.style.left = `${-over}px`;
+      return;
+    }
     if (!T.closest('#projWrap')) $('#projWrap')?.classList.remove('open');
     if ((el = T.closest('[data-popen]'))) {
       $('#projWrap').classList.remove('open');

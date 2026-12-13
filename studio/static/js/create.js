@@ -2,7 +2,7 @@
 import { $, $$, S, R, esc, api, toast, assetById, trLower, fmtEta, fmtDur, feat, featHint, jobMedia, TASK_TR, MENTION_RE, MENTION_KIND, KIND_LABEL, saveFormSoon, download, fmtAgo } from './core.js';
 import { ic } from './icons.js';
 import { seg, sw, rng, sel, grp, out, ticks, swrow, arGrid, seedField, chipsSingle, hint, HOOK, setSeg, setKey, syncRange } from './controls.js';
-import { artFor, labelsFor, gLimit, SLOTS, place, clearCode, pickAsset, relabel, renderLib } from './library.js';
+import { artFor, labelsFor, gLimit, tLimit, tItems, SLOTS, place, clearCode, pickAsset, relabel, renderLib } from './library.js';
 import { composer, syncPrompt, finalPrompt, markStale, refreshImproveState } from './prompt.js';
 
 export const SIZES = ['1K', '1.3K', '1.6K', '2K', '2.7K'];
@@ -124,41 +124,42 @@ export function buildInspectors() {
 }
 
 /* ---------- Görsel canvas ---------- */
+// One reference tile: a filled asset (label under it) or the single "add" tile of a group.
 function rcell(code, id, label, wide = false, extra = '') {
   const a = id && assetById(id);
-  return `<div class="rcell ${wide ? 'wide' : ''}"><div class="rslot ${a ? 'filled' : ''} ${wide ? 'wide' : ''}" data-drop="${code}" ${a ? `data-lbref="${esc(a.id)}" title="${esc(a.name)}"` : 'title="Kütüphaneden sürükle ya da tıkla" role="button" tabindex="0"'}>${a ? artFor(a) + (a.duration ? `<span class="it-dur">${fmtDur(a.duration)}</span>` : '') + `<button type="button" class="rx" data-clear="${code}" aria-label="Kaldır">${ic('x', 11)}</button>` : ic('plus', 16)}</div><span class="rlab">${label}</span>${extra}</div>`;
+  if (!a) return `<div class="rcell ${wide ? 'wide' : ''}"><div class="rslot add ${wide ? 'wide' : ''}" data-drop="${code}" title="Ekle — kütüphaneden sürükle ya da tıkla" aria-label="${esc(label)} ekle" role="button" tabindex="0">${ic('plus', 15)}</div></div>`;
+  return `<div class="rcell ${wide ? 'wide' : ''}"><div class="rslot filled ${wide ? 'wide' : ''}" data-drop="${code}" data-lbref="${esc(a.id)}" title="${esc(a.name)}">${artFor(a)}${a.duration ? `<span class="it-dur">${fmtDur(a.duration)}</span>` : ''}<button type="button" class="rx" data-clear="${code}" aria-label="Kaldır">${ic('x', 11)}</button></div><span class="rlab">${label}</span>${extra}</div>`;
+}
+// filled tiles, then one add tile while there is room
+function rcells(code, arr, max, label, wide, extraFn) {
+  const out = arr.slice(0, max).map((id, i) => rcell(`${code}:${i}`, id, label(id, i), wide, extraFn ? extraFn(id, i) : ''));
+  if (arr.length < max) out.push(rcell(`${code}:${arr.length}`, null, label(null, arr.length), wide));
+  return out.join('');
 }
 export function imageResults() { return (R.visibleJobs ? R.visibleJobs() : S.jobs).filter(j => j.status === 'done' && (j.mode === 'image' || j.kind === 'image') && jobMedia(j)); }
 export function videoResults() { return (R.visibleJobs ? R.visibleJobs() : S.jobs).filter(j => j.status === 'done' && jobMedia(j) && jobMedia(j).kind === 'video'); }
-let gPick = null;
 export function renderG() {
   const lim = gLimit();
-  const n = Math.min(lim, Math.max(8, S.g.refs.length + 1));
-  const cells = [];
-  for (let i = 0; i < n; i++) cells.push(rcell('g:' + i, S.g.refs[i], 'Görsel ' + (i + 1), false, i === 0 ? '<span class="edtag">düzenlenen</span>' : ''));
-  $('#gSlots').innerHTML = cells.join('');
+  $('#gSlots').innerHTML = S.g.refs.length
+    ? rcells('g', S.g.refs, lim, (id, i) => `Görsel ${i + 1}`)
+    : `<div class="rslot rempty" data-drop="g:0" role="button" tabindex="0">${ic('plus', 16)}<span><b>Referans görsel ekle</b>Kütüphaneden sürükle ya da tıkla</span></div>`;
   $('#gCount').textContent = `${S.g.refs.length}/${lim}`;
   $('[data-pane="gorsel"]').classList.toggle('t2i', S.g.mode !== 'edit');
-  // preview of the latest picture
+  // compact card for the latest picture (the full list is the "Sonuçlar" strip)
   const list = imageResults();
-  const j = list.find(x => x.id === gPick) || list[0];
-  const fr = $('#gFrame');
-  if (!j) {
-    fr.innerHTML = `<div class="g-empty">${ic('image', 26)}<b>Henüz görsel yok</b><span>Prompt yaz, “Görsel oluştur”a bas — sonuç burada görünür.</span></div>`;
-    $('#gInfo').innerHTML = `<div><span class="tag">${S.g.mode === 'edit' ? 'Düzenle' : 'T2I'}</span><h3>Önizleme</h3><p>Sonuçlar ayrıca aşağıdaki “Sonuçlar” şeridinde listelenir.</p></div>`;
-    return;
-  }
+  const j = list[0];
+  const box = $('#gPrev');
+  box.hidden = !j;
+  if (!j) { box.innerHTML = ''; return; }
   const m = jobMedia(j);
-  fr.innerHTML = `<img src="${esc(m.url)}" alt="" data-lbjob="${esc(j.id)}" data-lblist="image">`;
-  fr.style.aspectRatio = j.width && j.height ? `${j.width}/${j.height}` : '';
-  $('#gInfo').innerHTML = `<div><span class="tag">${TASK_TR[j.task] || j.task || 'Görsel'}</span><h3 title="${esc(j.prompt)}">${esc((j.prompt || '').slice(0, 70))}${(j.prompt || '').length > 70 ? '…' : ''}</h3></div>
-    <div class="kv"><span>Seed</span><b>${esc(j.seed ?? '—')}</b><span>Boyut</span><b>${j.width ? `${j.width} × ${j.height}` : '—'}</b><span>Motor</span><b>${j.engine === 'ph3' ? 'P-H3' : 'H3-Image'}</b><span>Zaman</span><b>${fmtAgo(j.created)}</b></div>
-    <div class="g-acts">
-      <button type="button" class="btn btn-ink" data-jact="tovid" data-jid="${esc(j.id)}">${ic('toVideo', 16)}Videoya çevir</button>
-      <button type="button" class="btn btn-soft" data-jact="dl" data-jid="${esc(j.id)}">${ic('download', 16)}İndir</button>
-      <button type="button" class="btn btn-soft" data-lbjob="${esc(j.id)}" data-lblist="image">${ic('expand', 15)}Büyüt</button>
-    </div>
-    <div class="variants">${list.slice(0, 5).map(x => `<button type="button" class="${x.id === j.id ? 'on' : ''}" data-gvar="${esc(x.id)}" title="${esc(x.prompt || '')}"><img src="${esc(jobMedia(x).url)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+  box.innerHTML = `<div class="lo-th" data-lbjob="${esc(j.id)}" data-lblist="image" style="aspect-ratio:${j.width && j.height ? `${j.width}/${j.height}` : '3/4'}"><img src="${esc(m.url)}" alt=""></div>
+    <div class="lo-tx"><div class="lo-k">Son görsel · ${TASK_TR[j.task] || j.task || 'Görsel'}</div><b title="${esc(j.prompt)}">${esc(j.prompt || '—')}</b>
+      <span class="mono">${j.width ? `${j.width}×${j.height}` : ''} · ${j.engine === 'ph3' ? 'P-H3' : 'H3-Image'} · seed ${esc(j.seed ?? '—')} · ${fmtAgo(j.created)}</span></div>
+    <div class="lo-acts">
+      <button type="button" class="ibtn" data-jact="tovid" data-jid="${esc(j.id)}" title="Videoya çevir" aria-label="Videoya çevir">${ic('toVideo', 16)}</button>
+      <button type="button" class="ibtn" data-jact="dl" data-jid="${esc(j.id)}" title="İndir" aria-label="İndir">${ic('download', 16)}</button>
+      <button type="button" class="ibtn" data-lbjob="${esc(j.id)}" data-lblist="image" title="Büyüt" aria-label="Büyüt">${ic('expand', 15)}</button>
+    </div>`;
 }
 
 /* ---------- Video canvas ---------- */
@@ -173,48 +174,43 @@ export function setVMode(m) {
 export function setGMode(m) { setSeg('g.mode', m); }
 export function renderV() {
   const nonExt = S.v.vid.filter(id => id !== S.v.extend);
-  const grpH = (l, n, max) => `<div class="rgroup-h">${l} <span class="mono">${n}/${max}</span></div>`;
-  const cells = (code, arr, max, label, wide, extraFn) => {
-    const out = [];
-    for (let i = 0; i < max; i++) out.push(rcell(`${code}:${Math.min(i, arr.length)}`, arr[i], label(arr[i], i), wide, extraFn ? extraFn(arr[i], i) : ''));
-    return out.join('');
-  };
-  const vidLabel = id => id && id === S.v.extend ? 'Uzatılacak' : id ? `Video ${nonExt.indexOf(id) + 1}` : 'Video';
+  const grp = (l, n, max, body) => `<div class="rgroup"><div class="rgroup-h">${l} <span class="mono">${n}/${max}</span></div><div class="rslots">${body}</div></div>`;
+  const vidLabel = (id, i) => id && id === S.v.extend ? 'Uzatılacak' : id ? `Video ${nonExt.indexOf(id) + 1}` : 'Video';
   const xdis = feat('video_extend').ok ? '' : featHint('video_extend');
-  const xt = id => id ? `<button type="button" class="xt ${S.v.extend === id ? 'on' : ''}" data-extend="${esc(id)}"${xdis ? ` aria-disabled="true" data-dis="${esc(xdis)}"` : ''}><span class="cbox">${ic('check', 10)}</span>Bu videoyu uzat</button>` : '';
-  $('#vRefPanel').innerHTML =
-    `<div>${grpH('Görseller', S.v.img.length, 9)}<div class="rslots">${cells('vimg', S.v.img, 9, (id, i) => id ? `Görsel ${i + 1}` : 'Görsel', false)}</div></div>
-     <div class="vrow">
-       <div>${grpH('Videolar', S.v.vid.length, 3)}<div class="rslots">${cells('vvid', S.v.vid, 3, vidLabel, true, xt)}</div></div>
-       <div>${grpH('Sesler', S.v.aud.length, 3)}<div class="rslots">${cells('vaud', S.v.aud, 3, (id, i) => id ? `Ses ${i + 1}` : 'Ses', true)}</div></div>
-     </div>`;
+  const xt = id => id ? `<button type="button" class="xt ${S.v.extend === id ? 'on' : ''}" data-extend="${esc(id)}"${xdis ? ` aria-disabled="true" data-dis="${esc(xdis)}"` : ''}><span class="cbox">${ic('check', 10)}</span>Uzat</button>` : '';
+  $('#vRefPanel').innerHTML = `<div class="rgroups">
+    ${grp('Görseller', S.v.img.length, 9, rcells('vimg', S.v.img, 9, (id, i) => `Görsel ${i + 1}`, false))}
+    ${grp('Videolar', S.v.vid.length, 3, rcells('vvid', S.v.vid, 3, vidLabel, true, xt))}
+    ${grp('Sesler', S.v.aud.length, 3, rcells('vaud', S.v.aud, 3, (id, i) => `Ses ${i + 1}`, true))}
+  </div>`;
   const offF = S.v.fl === 'last', offL = S.v.fl === 'first';
   $('#flWrap').innerHTML = [['İlk kare', S.v.first, offF], ['Son kare', S.v.last, offL]].map(([l, id, off], i) => {
     const a = id && assetById(id);
     return `<div class="fl-slot ${a ? 'filled' : ''} ${off ? 'off' : ''}" data-drop="fl:${i}" ${a ? `data-lbref="${esc(a.id)}"` : 'role="button" tabindex="0"'}><span class="fl-lab">${l}</span>${a ? artFor(a) + `<span class="fl-nm mono">${esc(a.name)}</span><button type="button" class="rx" data-clear="fl:${i}" aria-label="Kaldır">${ic('x', 11)}</button>` : `<span class="fl-empty">${ic('plus', 18)}${l}i bırak ya da seç</span>`}</div>`;
   }).join('');
-  // latest video preview
-  const vids = videoResults();
-  const j = vids[0];
-  $('#vPrev').innerHTML = j ? (() => { const m = jobMedia(j); return `<div class="vp-th" data-lbjob="${esc(j.id)}" data-lblist="video">${m.thumb ? `<img src="${esc(m.thumb)}" alt="">` : `<video src="${esc(m.url)}#t=0.1" muted playsinline preload="metadata"></video>`}<span class="jt-play big">${ic('play', 14)}</span></div>
-      <div class="vp-info"><div class="kick">Son video</div><b title="${esc(j.prompt)}">${esc((j.prompt || '').slice(0, 90))}</b><span class="mono">${TASK_TR[j.task] || j.task || ''} · ${j.width ? `${j.width}×${j.height}` : j.resolution || ''} · ${j.seconds ? `${j.seconds} sn` : ''} · seed ${esc(j.seed ?? '—')}</span>
-      <div class="g-acts"><button type="button" class="btn btn-soft" data-jact="ext" data-jid="${esc(j.id)}">${ic('extend', 15)}Uzat</button><button type="button" class="btn btn-soft" data-jact="dl" data-jid="${esc(j.id)}">${ic('download', 15)}İndir</button><button type="button" class="btn btn-soft" data-lbjob="${esc(j.id)}" data-lblist="video">${ic('expand', 15)}Büyüt</button></div></div>`; })() : '';
+  // compact card for the latest video
+  const j = videoResults()[0];
+  $('#vPrev').innerHTML = j ? (() => { const m = jobMedia(j); return `<div class="lo-th wide" data-lbjob="${esc(j.id)}" data-lblist="video"${j.width && j.height ? ` style="aspect-ratio:${j.width}/${j.height}"` : ''}>${m.thumb ? `<img src="${esc(m.thumb)}" alt="">` : `<video src="${esc(m.url)}#t=0.1" muted playsinline preload="metadata"></video>`}<span class="jt-play">${ic('play', 11)}</span></div>
+      <div class="lo-tx"><div class="lo-k">Son video · ${TASK_TR[j.task] || j.task || ''}</div><b title="${esc(j.prompt)}">${esc(j.prompt || '—')}</b><span class="mono">${j.width ? `${j.width}×${j.height}` : j.resolution || ''}${j.seconds ? ` · ${j.seconds} sn` : ''} · seed ${esc(j.seed ?? '—')}</span></div>
+      <div class="lo-acts"><button type="button" class="ibtn" data-jact="ext" data-jid="${esc(j.id)}" title="Uzat" aria-label="Uzat">${ic('extend', 15)}</button><button type="button" class="ibtn" data-jact="dl" data-jid="${esc(j.id)}" title="İndir" aria-label="İndir">${ic('download', 15)}</button><button type="button" class="ibtn" data-lbjob="${esc(j.id)}" data-lblist="video" title="Büyüt" aria-label="Büyüt">${ic('expand', 15)}</button></div>`; })() : '';
   $('#vPrev').hidden = !j;
   syncPrompt('video');
 }
 
 /* ---------- Giydirme canvas ---------- */
 function slotHTML(c) {
-  const s = S.t.slots[c.k], a = s && assetById(s.id);
-  if (!a) return `<div class="slot" data-drop="t:${c.k}" data-fill="${c.k}" role="button" tabindex="0" aria-label="${c.l}"><span class="s-ic">${ic(c.ic, 19)}</span><span class="s-tx"><span class="s-code mono">Y${String(SLOTS.indexOf(c) + 1).padStart(2, "0")}</span><span class="s-lb">${c.l}</span><span class="s-hint">${c.s || 'Sürükle ya da seç'}</span></span></div>`;
-  const worn = s.kind === 'worn';
-  return `<div class="slot filled" data-drop="t:${c.k}"><span class="s-th" data-lbref="${esc(a.id)}">${artFor(a)}</span><span class="s-tx"><span class="s-lb">${ic(c.ic, 12)}${c.l}</span><span class="s-fn" title="${esc(a.name)}">${esc(a.name)}</span><button type="button" class="srctag ${worn ? 'worn' : ''}" data-src="${c.k}" title="Kaynak türünü değiştir">${worn ? 'giyilmiş fotoğraf' : 'ürün görseli'}</button></span><button type="button" class="sx" data-clear="t:${c.k}" aria-label="Temizle">${ic('x', 11)}</button></div>`;
+  const list = (S.t.slots[c.k] || []).filter(x => assetById(x.id));
+  if (!list.length) return `<div class="slot" data-drop="t:${c.k}" data-fill="${c.k}" role="button" tabindex="0" aria-label="${c.l}"><span class="s-ic">${ic(c.ic, 19)}</span><span class="s-tx"><span class="s-code mono">Y${String(SLOTS.indexOf(c) + 1).padStart(2, "0")}</span><span class="s-lb">${c.l}</span><span class="s-hint">${c.s || 'Sürükle ya da seç'}</span></span></div>`;
+  const rows = list.map((x, i) => {
+    const a = assetById(x.id), worn = x.kind === 'worn';
+    return `<div class="s-it"><span class="s-th" data-lbref="${esc(a.id)}">${artFor(a)}</span><span class="s-meta"><span class="s-fn" title="${esc(a.name)}">${esc(a.name)}</span><button type="button" class="srctag ${worn ? 'worn' : ''}" data-src="${c.k}:${i}" title="Kaynak türünü değiştir">${worn ? 'giyilmiş fotoğraf' : 'ürün görseli'}</button></span><button type="button" class="sx" data-clear="t:${c.k}:${i}" aria-label="Kaldır">${ic('x', 11)}</button></div>`;
+  }).join('');
+  return `<div class="slot filled" data-drop="t:${c.k}"><div class="s-head"><span class="s-lb">${ic(c.ic, 12)}${c.l}</span>${list.length > 1 ? `<span class="s-n mono">${list.length}</span>` : ''}<button type="button" class="s-add" data-fill="${c.k}" title="${c.l} ekle" aria-label="${c.l} ekle">${ic('plus', 12)}</button></div><div class="s-items">${rows}</div></div>`;
 }
 export function renderT() {
   $('#tLeft').innerHTML = SLOTS.slice(0, 5).map(slotHTML).join('');
   $('#tRight').innerHTML = SLOTS.slice(5).map(slotHTML).join('');
-  const n = Object.keys(S.t.slots).length;
-  $('#tCount').textContent = `${n}/10 ürün · ${S.t.model ? '1 model' : 'model yok'}`;
+  $('#tCount').textContent = `${tItems().length}/${tLimit()} ürün · ${S.t.model ? '1 model' : 'model yok'}`;
   const m = S.t.model && assetById(S.t.model);
   $('#tModelName').textContent = m ? m.name : 'Model görseli bırak ya da seç';
   $('#tModel').classList.toggle('filled', !!m);
@@ -224,16 +220,27 @@ export function renderT() {
   refresh();
 }
 const artSrc = a => (a.thumb ? `library/${encodeURIComponent(a.thumb)}` : `library/${encodeURIComponent(a.file)}`);
+// Empty-model placeholder: a tailor's dress form (colours from the --df-* theme variables).
 function figureSVG() {
-  return `<svg class="fig ghost" viewBox="72 22 100 518" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-  <path d="M104 66C101 42 110 28 122 28c14 0 22 12 20 34 0 18 2 34 6 48-8 3-16-2-18-14h-18c-2 12-12 17-18 14 5-14 10-28 10-44z" fill="url(#gHair)"/>
-  <path d="M95 99c8-5 16-7 26-7s18 2 26 7c3 2 4 6 3 11H92c-1-5 0-9 3-11z" fill="url(#gSkin)"/>
-  <path d="M113 74h16l2 24h-20z" fill="url(#gSkinSide)"/><ellipse cx="121" cy="58" rx="14.5" ry="18.5" fill="url(#gSkin)"/>
-  <path d="M105 50c2-15 11-20 20-19 10 1 15 9 15 19-6-7-14-9-21-6-6 2-10 4-14 6z" fill="url(#gHair)"/>
-  <path d="M92 106c-8 24-12 64-10 104 1 30 4 52 8 70l6-1c-2-17-4-41-3-69 1-34 5-70 9-94z" fill="url(#gSkinSide)"/>
-  <path d="M150 106c8 24 12 64 10 104-1 30-4 52-8 70l-6-1c2-17 4-41 3-69-1-34-5-70-9-94z" fill="url(#gSkinSide)"/>
-  <path d="M104 384c-1 46 1 86 4 128l1 14h5l1-14c2-42 4-82 5-128z" fill="url(#gSkinSide)"/><path d="M122 384c1 46 3 86 5 128l1 14h5l1-14c3-42 4-82 3-128z" fill="url(#gSkinSide)"/>
-  <path d="M101 100Q121 114 139 100L144 136C142 156 138 172 137 188 143 250 152 330 158 394 138 403 102 403 82 394 88 330 97 250 103 188 102 172 98 156 96 136Z" fill="url(#gBase)"/></svg>`;
+  return `<svg class="fig form" viewBox="0 0 200 520" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <defs>
+    <linearGradient id="dfBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--df-edge)"/><stop offset=".34" style="stop-color:var(--df-mid)"/><stop offset=".52" style="stop-color:var(--df-hi)"/><stop offset=".78" style="stop-color:var(--df-mid)"/><stop offset="1" style="stop-color:var(--df-edge)"/></linearGradient>
+    <linearGradient id="dfMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--df-metal)"/><stop offset=".5" style="stop-color:var(--df-metal-hi)"/><stop offset="1" style="stop-color:var(--df-metal)"/></linearGradient>
+    <radialGradient id="dfShade" cx=".5" cy=".18" r=".9"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient>
+  </defs>
+  <circle cx="100" cy="30" r="6" fill="url(#dfMetal)"/>
+  <rect x="97.5" y="34" width="5" height="12" rx="1.5" fill="url(#dfMetal)"/>
+  <ellipse cx="100" cy="48" rx="13" ry="4" fill="url(#dfMetal)"/>
+  <path d="M89 50c1 9 0 18-1 24h24c-1-6-2-15-1-24z" fill="url(#dfBody)"/>
+  <path d="M88 74C78 80 60 86 50 94C40 100 37 112 39 124C41 140 47 150 47 164C47 186 58 208 63 226C66 240 58 262 56 282C78 292 122 292 144 282C142 262 134 240 137 226C142 208 153 186 153 164C153 150 159 140 161 124C163 112 160 100 150 94C140 86 122 80 112 74Z" fill="url(#dfBody)"/>
+  <path d="M88 74C78 80 60 86 50 94C40 100 37 112 39 124C41 140 47 150 47 164C47 186 58 208 63 226C66 240 58 262 56 282C78 292 122 292 144 282C142 262 134 240 137 226C142 208 153 186 153 164C153 150 159 140 161 124C163 112 160 100 150 94C140 86 122 80 112 74Z" fill="url(#dfShade)"/>
+  <g fill="none" style="stroke:var(--df-seam)" stroke-width="1.1" stroke-linecap="round">
+    <path d="M100 76C100 150 100 220 100 288"/><path d="M76 86C70 140 80 200 80 287"/><path d="M124 86C130 140 120 200 120 287"/><path d="M58 230C80 238 120 238 142 230"/>
+  </g>
+  <ellipse cx="100" cy="286" rx="44" ry="6" fill="url(#dfMetal)" opacity=".9"/>
+  <rect x="97" y="290" width="6" height="226" rx="2" fill="url(#dfMetal)"/>
+  <ellipse cx="100" cy="514" rx="16" ry="4" fill="url(#dfMetal)"/>
+</svg>`;
 }
 
 /* ---------- summaries ---------- */
@@ -255,11 +262,11 @@ export function refresh() {
   setSum('v.chip', `${vt} · ${v.res} · ${v.dur} sn${v.extend && v.mode === 'ref' ? ' · uzatma' : ''}`);
   const flTag = $('#flTag'); if (flTag) flTag.textContent = v.mode === 'frames' ? vt : 'I2VA · FL2VA';
   $$('[data-row-wrap="v.fast"]').forEach(e => (e.hidden = v.profile !== 'fast'));
-  const n = Object.keys(t.slots).length, isV = t.out === 'video';
+  const n = tItems().length, isV = t.out === 'video';
   setSum('t.task', isV ? 'Giydirme → Ref2VA' : 'Giydirme');
   setSum('t.out', isV ? `${t.res} · Oto · ${t.dur} sn` : `${px('auto', t.size)}`);
   const tAr = '9:16';  // try-on video follows the (usually portrait) person photo
-  setSum('t.eta', fmtEta((IMG_T[t.size] || 30) * 3.2 + (t.extract ? Object.values(t.slots).filter(s => s.kind === 'worn').length * 20 : 0) + (isV ? vEta(t.res, t.dur, t.profile, tAr) : 0)));
+  setSum('t.eta', fmtEta((IMG_T[t.size] || 30) * 3.2 + (t.extract ? tItems().filter(s => s.kind === 'worn').length * 20 : 0) + (isV ? vEta(t.res, t.dur, t.profile, tAr) : 0)));
   for (const p of ['quality', 'max', 'fast']) setSum(`t.peta.${p}`, fmtEta(vEta(t.res, t.dur, p, tAr)));
   setSum('t.line', `${n} ürün · ${isV ? 'Video' : 'Görsel'} · ${isV ? t.res : t.size}`);
   setSum('t.method', t.engine === 'fashn' ? 'FASHN VTON v1.5 sanal deneme (stil notu kullanılmaz)' + (isV ? ' → H3 Ref2VA' : '') : `${t.engine === 'ph3' ? 'P-H3' : 'H3-Image'} çoklu referans düzenleme${t.engine === 'h3image' ? ' + Reference Fidelity LoRA' : ''}${isV ? ' → H3 Ref2VA ile videoya' : ''}`);
@@ -330,6 +337,7 @@ function accepted(job, msg) {
 }
 export async function go(tab) {
   if (tab === 'film') return R.filmGo && R.filmGo();
+  $(`[data-pane="${tab}"]`)?.classList.remove('drafting');  // show the latest-result card again
   const btn = $(`[data-go="${tab}"]`);
   if (btn && btn.getAttribute('aria-disabled') === 'true') return toast(btn.dataset.dis, true);
   if (tab === 'gorsel' || tab === 'video') {
@@ -355,10 +363,10 @@ export async function go(tab) {
   if (tab === 'giydirme') {
     const t = S.t;
     if (!t.model) return toast('Önce bir model görseli ekle', true);
-    const items = SLOTS.filter(c => t.slots[c.k]).map(c => ({ slot: c.k, id: t.slots[c.k].id, kind: t.slots[c.k].kind }));
+    const items = tItems();
     if (!items.length) return toast('En az bir ürün ekle', true);
     if (t.engine === 'fashn' && items.some(i => !['top', 'bottom', 'dress', 'outerwear'].includes(i.slot))) return toast('FASHN VTON yalnız üst, alt, dış giyim ve elbise / tek parça için çalışır', true);
-    if (t.slots.dress && (t.slots.top || t.slots.bottom)) return toast('Elbise / tek parça, üst veya alt giyimle birlikte seçilemez', true);
+    if (t.slots.dress?.length && (t.slots.top?.length || t.slots.bottom?.length)) return toast('Elbise / tek parça, üst veya alt giyimle birlikte seçilemez', true);
     const body = { model: t.model, items, keep: KEEP.filter(([k]) => t.keep[k]).map(([k]) => k), fit: t.fit, extract_worn: !!t.extract, size: t.size,
       engine: t.engine, seed: seedVal(t.seed), note: t.note || '', output: t.out, project: S.project };
     if (t.out === 'video') Object.assign(body, { seconds: t.dur, motion: t.move, camera: t.cam, resolution: t.res, profile: t.profile, audio_quality: t.aq, audio_post: !!t.apost });
@@ -375,7 +383,7 @@ export function reuse(j) {
     R.nav('giydirme');
     const sp = j.tryon || {};
     if (sp.person && assetById(sp.person)) S.t.model = sp.person;
-    if (Array.isArray(sp.items)) { S.t.slots = {}; sp.items.forEach(i => { if (assetById(i.id)) S.t.slots[i.slot] = { id: i.id, kind: i.kind || 'product' }; }); }
+    if (Array.isArray(sp.items)) { S.t.slots = {}; sp.items.forEach(i => { if (assetById(i.id) && !(S.t.slots[i.slot] || []).some(x => x.id === i.id)) (S.t.slots[i.slot] ||= []).push({ id: i.id, kind: i.kind || 'product' }); }); }
     if (Array.isArray(sp.keep)) S.t.keep = Object.fromEntries(KEEP.map(([k]) => [k, sp.keep.includes(k)]));
     if (sp.fit) S.t.fit = sp.fit;
     if (sp.engine) S.t.engine = sp.engine;
@@ -469,10 +477,9 @@ export function initCreate() {
       return;
     }
     if ((el = T.closest('[data-clear]'))) { e.stopPropagation(); clearCode(el.dataset.clear); return; }
-    if ((el = T.closest('[data-src]'))) { const s = S.t.slots[el.dataset.src]; s.kind = s.kind === 'worn' ? 'product' : 'worn'; renderT(); saveFormSoon(); return; }
+    if ((el = T.closest('[data-src]'))) { const [k, i] = el.dataset.src.split(':'); const s = (S.t.slots[k] || [])[+i]; if (s) { s.kind = s.kind === 'worn' ? 'product' : 'worn'; renderT(); saveFormSoon(); } return; }
     if ((el = T.closest('[data-keep]'))) { const k = el.dataset.keep; S.t.keep[k] = !S.t.keep[k]; el.classList.toggle('on', S.t.keep[k]); el.setAttribute('aria-pressed', S.t.keep[k]); refresh(); saveFormSoon(); return; }
     if ((el = T.closest('[data-go]'))) { go(el.dataset.go); return; }
-    if ((el = T.closest('[data-gvar]'))) { gPick = el.dataset.gvar; renderG(); return; }
     if ((el = T.closest('[data-lbref]'))) {
       if (T.closest('button')) return;
       const a = assetById(el.dataset.lbref);

@@ -54,13 +54,13 @@ function pruneRefs() {
   if (!ok(S.v.first)) S.v.first = null;
   if (!ok(S.v.last)) S.v.last = null;
   if (!ok(S.t.model)) S.t.model = null;
-  for (const k of Object.keys(S.t.slots)) if (!ok(S.t.slots[k].id)) delete S.t.slots[k];
+  for (const k of Object.keys(S.t.slots)) { S.t.slots[k] = S.t.slots[k].filter(x => ok(x.id)); if (!S.t.slots[k].length) delete S.t.slots[k]; }
   S.f.refs = S.f.refs.filter(r => ok(r.id));
 }
 
 export function usedIds() {
   const u = new Set([...S.g.refs, ...S.v.img, ...S.v.vid, ...S.v.aud, S.v.first, S.v.last, S.t.model,
-    ...Object.values(S.t.slots).map(s => s.id), ...S.f.refs.map(r => r.id)]);
+    ...Object.values(S.t.slots).flat().map(s => s.id), ...S.f.refs.map(r => r.id)]);
   u.delete(null); u.delete(undefined);
   return u;
 }
@@ -140,6 +140,10 @@ export async function uploadFiles(files) {
 /* ---------- placement ---------- */
 const NEED = { g: 'image', vimg: 'image', vvid: 'video', vaud: 'audio', t: 'image', model: 'image', fl: 'image', f: 'image' };
 export const gLimit = () => (S.g.engine === 'ph3' ? 8 : 16);
+// try-on: the person is picture 1, so H3-Image takes 15 items and P-H3 7
+export const tLimit = () => (S.t.engine === 'ph3' ? 7 : 15);
+// every try-on item in slot order: [{slot, id, kind}]
+export const tItems = () => SLOTS.flatMap(c => (S.t.slots[c.k] || []).map(x => ({ slot: c.k, id: x.id, kind: x.kind || 'product' })));
 const LIMIT = { vimg: 9, vvid: 3, vaud: 3 };
 
 // Mention labels per tab: [{label, id}] in numbering order.
@@ -184,7 +188,13 @@ export function place(code, id, quiet = false) {
   if (k === 'g') { relabel('gorsel', () => { ok = putAt(S.g.refs, +i, gLimit()); }); if (ok && S.g.mode !== 'edit') R.setGMode && R.setGMode('edit'); R.g && R.g(); }
   else if (k === 'vimg' || k === 'vvid' || k === 'vaud') { const arr = S.v[k.slice(1)]; relabel('video', () => { ok = putAt(arr, +i, LIMIT[k]); }); R.v && R.v(); }
   else if (k === 'fl') { if (+i === 0) S.v.first = id; else S.v.last = id; R.v && R.v(); }
-  else if (k === 't') { const prev = S.t.slots[i]; S.t.slots[i] = { id, kind: prev ? prev.kind : 'product' }; R.t && R.t(); }
+  else if (k === 't') {
+    const where = SLOTS.find(c => (S.t.slots[c.k] || []).some(x => x.id === id));
+    if (where) { toast(`Zaten ${where.l} yuvasında`, true); return false; }
+    if (tItems().length >= tLimit()) { toast(`En fazla ${tLimit()} ürün`, true); return false; }
+    (S.t.slots[i] ||= []).push({ id, kind: 'product' });
+    R.t && R.t();
+  }
   else if (k === 'model') { S.t.model = id; R.t && R.t(); }
   else if (k === 'f') {
     if (S.f.refs.some(r => r.id === id)) { if (!quiet) toast('Zaten referanslarda'); return false; }
@@ -209,7 +219,12 @@ export function clearCode(code) {
     R.v && R.v();
   }
   else if (k === 'fl') { if (+i === 0) S.v.first = null; else S.v.last = null; R.v && R.v(); }
-  else if (k === 't') { delete S.t.slots[i]; R.t && R.t(); }
+  else if (k === 't') {  // t:slot:index removes one item, t:slot the whole slot
+    const n = code.split(':')[2];
+    if (n === undefined) delete S.t.slots[i];
+    else { (S.t.slots[i] || []).splice(+n, 1); if (!(S.t.slots[i] || []).length) delete S.t.slots[i]; }
+    R.t && R.t();
+  }
   else if (k === 'model') { S.t.model = null; R.t && R.t(); }
   else if (k === 'f') { S.f.refs.splice(+i, 1); R.f && R.f(); }
   saveFormSoon();
@@ -263,10 +278,9 @@ export function addRef(id) {
     if (a.kind !== 'image') return toast('Giydirme yalnızca görsel alır', true);
     if (!S.t.model && isPortrait(a)) { place('model', id, true); return toast('Model olarak eklendi'); }
     const k = guessSlot(a) || SLOTS.find(c => !S.t.slots[c.k])?.k;
-    if (!k) return toast('Tüm yuvalar dolu', true);
+    if (!k) return toast('Ürünü bir yuvaya sürükle', true);
     if (!S.t.model && !guessSlot(a)) { place('model', id, true); return toast('Model olarak eklendi'); }
-    place('t:' + k, id, true);
-    toast(`${SLOTS.find(c => c.k === k).l} yuvasına eklendi`);
+    if (place('t:' + k, id, true)) toast(`${SLOTS.find(c => c.k === k).l} yuvasına eklendi`);
   } else if (t === 'film') {
     if (a.kind !== 'image') return toast('Film Ajanı referansları görsel olmalı', true);
     if (place('f:' + S.f.refs.length, id, true)) toast('Film referanslarına eklendi');
